@@ -49,16 +49,16 @@ Python 3.11 or newer is required.
 
 ## Installation process
 
-Install from source
+Install the base package from the repository root:
 
 ```bash
-# Using invoke
-invoke install
-#from project root directory
-./install
-#or 
-python3 -m pip install -r requirements.txt
-python3 -m pip install . --user
+python3 -m pip install .
+```
+
+To include the optional Ansible integration:
+
+```bash
+python3 -m pip install ".[ansible]"
 ```
 
 ## Software dependencies

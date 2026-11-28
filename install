@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 PYTHON_EXEC='python3'
 
-${PYTHON_EXEC} -m pip install -r requirements.txt
-
 if [[ $1 == '-u' ]]; then
   echo "Install module for local user"
   ${PYTHON_EXEC} -m pip install . --user
