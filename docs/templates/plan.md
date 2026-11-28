@@ -1,0 +1,61 @@
+---
+id: {{id}}
+title: {{title}}
+status: draft
+owner: {{owner}}
+created: {{date}}
+updated: {{date}}
+adrs: []
+depends_on: []
+---
+
+# {{id}}: {{title}}
+
+<!--
+Guide: docs/development/ai-workflow.md
+- Write for an implementer whose only context is this file, the linked ADRs and the code.
+- Keep tasks small: one task is one focused commit (roughly under 400 changed lines).
+- Make every acceptance criterion observable: a command and its expected result.
+- When the plan is complete, set `status: review`. An approver then seals it with
+  `make specs-approve ID={{id}} BY=<github-handle>`.
+-->
+
+## Context
+
+TBD. Why is this needed now? Link review findings, issues or user needs.
+
+## Goals
+
+- TBD. A measurable outcome.
+
+## Non-goals
+
+- TBD. What is explicitly out of scope.
+
+## Approach
+
+TBD. The chosen design, constraints, affected components and the ADRs it relies on.
+
+## Tasks
+
+### {{id}}-T01: TBD short imperative title
+
+```yaml
+status: todo
+depends_on: []
+agent: implementer
+```
+
+TBD. What to change and where (files, modules), constraints and hints.
+
+**Acceptance criteria**
+
+- [ ] TBD. An observable outcome, e.g. "`make test` passes and `<command>` prints `<output>`".
+
+## Validation
+
+TBD. How to verify the whole plan once all tasks are done.
+
+## Risks
+
+- TBD. A risk and its mitigation.

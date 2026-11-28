@@ -32,6 +32,15 @@ help:
 	@echo "  build       update the version, build the binaries, create the, git tag"
 	@echo "  publish     publish the binaries"
 	@echo ""
+	@echo "Spec-driven development (docs/development/ai-workflow.md):"
+	@echo "  specs-check    validate plans and ADRs"
+	@echo "  specs-list     list plans and ADRs with status and progress"
+	@echo "  specs-next     show the next ready task [PLAN=PLAN-NNNN]"
+	@echo "  specs-show     show a task brief, plan or ADR: ID=<id>"
+	@echo "  specs-task     change a task status: ID=<task> STATUS=<status> [REASON=\"...\"]"
+	@echo "  specs-new      scaffold a draft: KIND=<plan|adr> TITLE=\"...\""
+	@echo "  specs-approve  HUMANS ONLY - approve and seal a spec: ID=<id> BY=<github-handle>"
+	@echo ""
 	@echo "Check the Makefile to know exactly what each target is doing."
 
 $(VENV):
@@ -169,3 +178,50 @@ clean:
 	$(PYTHON) -m pip uninstall -y poetry
 	$(RM) -rf $(VENV) .coverage .mypy_cache build/* dist/* .pytest_cache htmlcov coverage.xml
 	find . -type d -name "__pycache__" | xargs rm -rf {};
+
+# Spec-driven development: see docs/development/ai-workflow.md.
+# specctl needs PyYAML; prefer the project environment, then uv, then the system python3.
+UV := $(shell command -v uv 2> /dev/null)
+ifneq ($(wildcard $(POETRY)),)
+SPECCTL ?= $(POETRY) run python -m tools.specctl
+else ifneq ($(UV),)
+SPECCTL ?= $(UV) run --no-project --with pyyaml python -m tools.specctl
+else
+SPECCTL ?= python3 -m tools.specctl
+endif
+
+# Arguments reach specctl through the environment, unexpanded: `$`, backticks and quotes in
+# values such as REASON or TITLE are never interpreted by make or the shell.
+export SPECS_ID := $(value ID)
+export SPECS_STATUS := $(value STATUS)
+export SPECS_REASON := $(value REASON)
+export SPECS_KIND := $(value KIND)
+export SPECS_TITLE := $(value TITLE)
+export SPECS_BY := $(value BY)
+export SPECS_PLAN := $(value PLAN)
+
+.PHONY: specs-check specs-list specs-next specs-show specs-task specs-new specs-approve
+specs-check:
+	@$(SPECCTL) validate
+
+specs-list:
+	@$(SPECCTL) list
+
+specs-next:
+	@$(SPECCTL) next $(if $(SPECS_PLAN),--plan "$$SPECS_PLAN")
+
+specs-show:
+	@[ -n "$$SPECS_ID" ] || { echo 'usage: make specs-show ID=<PLAN-NNNN[-TNN]|ADR-NNNN>'; exit 2; }
+	@$(SPECCTL) show "$$SPECS_ID"
+
+specs-task:
+	@[ -n "$$SPECS_ID" ] && [ -n "$$SPECS_STATUS" ] || { echo 'usage: make specs-task ID=<PLAN-NNNN-TNN> STATUS=<todo|in-progress|done|blocked> [REASON="..."]'; exit 2; }
+	@$(SPECCTL) task "$$SPECS_ID" --status "$$SPECS_STATUS" $(if $(SPECS_REASON),--reason "$$SPECS_REASON")
+
+specs-new:
+	@[ -n "$$SPECS_KIND" ] && [ -n "$$SPECS_TITLE" ] || { echo 'usage: make specs-new KIND=<plan|adr> TITLE="..."'; exit 2; }
+	@$(SPECCTL) new "$$SPECS_KIND" "$$SPECS_TITLE"
+
+specs-approve:
+	@[ -n "$$SPECS_ID" ] && [ -n "$$SPECS_BY" ] || { echo 'usage: make specs-approve ID=<PLAN-NNNN|ADR-NNNN> BY=<github-handle>  (humans only)'; exit 2; }
+	@$(SPECCTL) approve "$$SPECS_ID" --by "$$SPECS_BY"

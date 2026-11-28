@@ -119,6 +119,18 @@ Feel free to contribute to this project and make developer life essayer:
 - by making pull request with specific bug fixes
 - for new features or architectural change please contact [George Babarus](https://github.com/georgebabarus) to avoid double work on any way.
 
+## Development process
+
+This project is developed by AI agents from human-approved plans and architecture decisions:
+
+- [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how specs are written,
+  approved and implemented.
+- [AGENTS.md](AGENTS.md): instructions for AI coding agents.
+- [docs/roadmap.md](docs/roadmap.md): where the project is heading, with the
+  [baseline review](docs/reviews/2026-11-28-baseline-review.md) behind it.
+- [docs/architecture/overview.md](docs/architecture/overview.md): the architecture and its
+  decision records.
+
 # Useful links
 
 * https://mypy.readthedocs.io/en/latest/generics.html#generics

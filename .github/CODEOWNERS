@@ -1,0 +1,17 @@
+# Specs, agent configuration and the spec tooling define what AI agents build and how.
+# Changes to them need review by a spec approver (see docs/specs.config.yaml).
+# Enforced when branch protection requires review from code owners.
+
+*                          @georgebabarus
+
+/AGENTS.md                 @georgebabarus
+/CLAUDE.md                 @georgebabarus
+/.github/agents/           @georgebabarus
+/.github/skills/           @georgebabarus
+/.github/instructions/     @georgebabarus
+/.github/workflows/        @georgebabarus
+/docs/plans/               @georgebabarus
+/docs/architecture/        @georgebabarus
+/docs/templates/           @georgebabarus
+/docs/specs.config.yaml    @georgebabarus
+/tools/specctl/            @georgebabarus

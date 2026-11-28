@@ -1,0 +1,7 @@
+# Policy for spec-driven development, enforced by `make specs-check` (tools/specctl).
+# See docs/development/ai-workflow.md.
+
+# GitHub handles allowed to approve plans and accept ADRs. Approval is a human act:
+# AI agents must never run `specctl approve` / `make specs-approve`.
+approvers:
+  - georgebabarus
