@@ -3,7 +3,7 @@ $(shell touch .env)
 include .env
 
 NAME := flex_cli
-COVERAGE_PERCENTAGE := 0
+COVERAGE_PERCENTAGE := 63
 
 SYSTEM_PYTHON = $(shell command -v python3 2> /dev/null)
 
@@ -83,7 +83,7 @@ update: $(VENV) $(POETRY) pyproject.toml
 .PHONY: test
 test: $(VENV) $(POETRY)
 	@echo POETRY: test
-	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov flex_cli --cov flex_framework
+	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov flex_cli --cov flex_framework --cov lcli
 
 uninstall: $(VENV)
 	$(VENV)/bin/pip uninstall -y $(NAME)
