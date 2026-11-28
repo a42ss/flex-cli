@@ -45,6 +45,8 @@ This is implemented on top of python cmd package: https://docs.python.org/3/libr
 
 # Getting Started
 
+Python 3.11 or newer is required.
+
 ## Installation process
 
 Install from source

@@ -24,7 +24,7 @@ packages = [
 ]
 
 [tool.poetry.dependencies]
-python = "^3.8"
+python = ">=3.11,<4.0"
 
 fire = { version = ">=0.4,<0.6" }
 pinject = { version = "^0.14" }

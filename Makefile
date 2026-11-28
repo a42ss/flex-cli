@@ -92,7 +92,7 @@ uninstall: $(VENV)
 build: $(VENV) $(POETRY) install
 	@echo POETRY: Build $(VERSION)
 	$(POETRY) version $(VERSION)
-	sed -i 's/__version__\(.*\)/__version__: str = "$(VERSION)"/' src/lcli/__init__.py
+	$(POETRY) run python -c "from pathlib import Path; p=Path('src/lcli/__init__.py'); lines=p.read_text().splitlines(keepends=True); p.write_text(''.join('__version__: str = \"$(VERSION)\"\\n' if line.startswith('__version__') else line for line in lines))"
 	$(POETRY) build
 
 .PHONY: create_version
