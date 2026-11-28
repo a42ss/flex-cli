@@ -141,7 +141,7 @@ twice. As a result `CommandBuilderFactory.create` raises `AttributeError` instea
 ### PLAN-0001-T03: Propagate failures as non-zero exit codes in lcli
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02]
 agent: implementer
 ```

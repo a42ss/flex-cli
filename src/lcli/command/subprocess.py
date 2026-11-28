@@ -5,7 +5,7 @@ from string import Template
 
 import pinject
 
-from lcli.command.exceptions import RequiredParameterException
+from lcli.command.exceptions import CommandFailedError, RequiredParameterException
 from lcli.command.input import ParametersReader
 from lcli.config import Command as ConfigCommand
 from lcli.config import Config
@@ -60,6 +60,8 @@ class CommandRunner:
                 script = self._command.args.get("script")
                 process = subprocess.Popen(script, shell=True, cwd=cwd, env=os.environ)
                 process.communicate()
+                if process.returncode is not None and process.returncode != 0:
+                    raise CommandFailedError(process.returncode)
                 return
 
             if self._command.name == "cli_info":
@@ -68,6 +70,8 @@ class CommandRunner:
             if output_type is None or output_type == "implicit":
                 process = subprocess.Popen(command, shell=True, cwd=cwd, env=os.environ)
                 process.communicate()
+                if process.returncode is not None and process.returncode != 0:
+                    raise CommandFailedError(process.returncode)
                 return
 
             if output_type == "list":

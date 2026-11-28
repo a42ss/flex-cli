@@ -43,6 +43,9 @@ def test_help_works_without_ansible(tmp_path: Path) -> None:
 
 
 def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
+    (tmp_path / "sitecustomize.py").write_text(
+        "import sys\nsys.modules['ansible'] = None\n"
+    )
     config_dir = tmp_path / ".lcli"
     config_dir.mkdir()
     (config_dir / "commands.yml").write_text(
@@ -61,7 +64,7 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
         )
     )
 
-    result = _run_lcli(["-d", "--", "--help"], tmp_path, tmp_path, [SRC])
+    result = _run_lcli(["-d", "--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])
 
     test_case = unittest.TestCase()
     test_case.assertEqual(result.returncode, 0)
@@ -161,6 +164,6 @@ def test_missing_module_diagnostic_is_written_to_stderr(
     result = _run_lcli(["--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])
 
     test_case = unittest.TestCase()
-    test_case.assertEqual(result.returncode, 0)
+    test_case.assertEqual(result.returncode, 1)
     test_case.assertIn(expected_message, result.stderr)
     test_case.assertEqual(result.stdout, "")
