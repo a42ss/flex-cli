@@ -238,7 +238,7 @@ updates `pyproject.toml` and `src/lcli/__init__.py` (R-05).
 ### PLAN-0001-T06: Make flex-cli --version print the version and drop the no-op --flush-cache flag
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T05]
 agent: implementer
 ```

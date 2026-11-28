@@ -1,5 +1,6 @@
 import pinject
 
+from flex_cli import __version__
 from flex_framework.api.application import (
     ApplicationInterface,
     ApplicationResultInterface,
@@ -36,6 +37,8 @@ class FlexCli(ApplicationInterface[CliResponse]):
 
     def launch(self) -> ApplicationResultInterface:
         try:
+            if self._input.namespace.version:
+                return CliResponse(0, f"flex-cli {__version__}")
             handler_router: HandlerRouter = self._handler_router_factory.create(
                 HandlerRouter
             )
