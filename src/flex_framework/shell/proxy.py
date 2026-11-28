@@ -1,4 +1,5 @@
 import os
+import shlex
 import subprocess
 import sys
 
@@ -37,7 +38,7 @@ class SimpleShellProxy:
     def get_arguments():
         command_arguments = []
         for arg in sys.argv[1:]:
-            command_arguments.append('"' + arg + '"')
+            command_arguments.append(shlex.quote(arg))
         return command_arguments
 
     def execute(

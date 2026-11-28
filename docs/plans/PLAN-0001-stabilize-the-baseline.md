@@ -362,7 +362,7 @@ Three latent bugs (R-12):
 ### PLAN-0001-T10: Harden argument quoting and filesystem operations in the shell layer
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```

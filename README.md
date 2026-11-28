@@ -110,6 +110,7 @@ pytest --cov=src/lcli/ .
 When `lcli` runs a configured command, its exit status is propagated. In interactive mode, a
 failed command reports its exit code and the prompt remains available.
 
+Shell proxy arguments are passed literally; `$VAR` and backticks are not expanded.
 
 ## Configuration
 
