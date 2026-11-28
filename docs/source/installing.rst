@@ -2,26 +2,23 @@
 Installation
 ************
 
-Install the package (or add it to your ``requirements.txt`` file):
+Install the base package from the repository root:
 
 .. code:: console
 
-    # From source
-    $ invoke install
+    $ python3 -m pip install .
 
-    # or
-    # install in user space
-    $ ./install -u
+To include the optional Ansible integration:
 
-    #install it globally
-    $ ./install
+.. code:: console
 
-    # From repository
-    $ pip install lcli
+    $ python3 -m pip install ".[ansible]"
 
-    # or simply install it using python in root of the repository
-    $ python -m pip install -r requirements.txt
-    $ python -m pip install . --user
+For a development environment, install all dependency groups with:
+
+.. code:: console
+
+    $ make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
 
 .. note::
     Note that form this point on there are two options to use lcli

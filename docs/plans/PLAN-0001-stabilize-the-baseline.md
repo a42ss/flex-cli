@@ -431,7 +431,7 @@ runs `bash -c "${CMD} $*"`, which re-splits arguments (R-07).
 ### PLAN-0001-T12: Remove obsolete and misleading tooling files
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T07]
 agent: implementer
 ```
