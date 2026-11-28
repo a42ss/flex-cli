@@ -216,7 +216,7 @@ current toolchain (R-02).
 ### PLAN-0001-T05: Use a single source for the package version
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T04]
 agent: implementer
 ```
