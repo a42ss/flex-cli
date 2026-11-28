@@ -1,11 +1,15 @@
 ---
 id: ADR-0003
 title: Supported Python versions
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-28
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-28
+  digest: "sha256:efccc56342a2e6489b90135a858a9a0af3790944b93d9f8cc1bfb172dee6cfc6"
 ---
 
 # ADR-0003: Supported Python versions
