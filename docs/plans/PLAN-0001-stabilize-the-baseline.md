@@ -334,7 +334,7 @@ Several modules are never imported or are duplicated (R-13).
 ### PLAN-0001-T09: Fix latent correctness bugs
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```

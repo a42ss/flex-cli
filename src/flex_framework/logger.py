@@ -33,7 +33,7 @@ class LoggerFactory(Factory):
         self, class_name: Type[Logger] = Logger, data: Optional[dict] = None
     ) -> Logger:
         if data is None:
-            data = Dict[str, str]()
+            data = self.get_logger_config("application")
         return self.setup_logger(data)
 
     def setup_logger(self, data: dict) -> Logger:
