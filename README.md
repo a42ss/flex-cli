@@ -105,6 +105,9 @@ pytest --cov=src/lcli/ .
 
 # Usage
 
+When `lcli` runs a configured command, its exit status is propagated. In interactive mode, a
+failed command reports its exit code and the prompt remains available.
+
 
 ## Configuration
 
