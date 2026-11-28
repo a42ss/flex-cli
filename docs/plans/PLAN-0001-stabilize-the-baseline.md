@@ -81,7 +81,7 @@ Conventions for every task:
 ### PLAN-0001-T01: Repair the format target and make the lint gate pass
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```
