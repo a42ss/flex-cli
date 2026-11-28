@@ -71,8 +71,6 @@ This is a Python package available as MIT License and is depending on following 
 * prompt_toolkit
 * pyfiglet
 * blessings
-* tk
-* appJar
 * jsonschema
 
 ## Latest releases
@@ -86,19 +84,14 @@ This is a Python package available as MIT License and is depending on following 
 ## Build
 
 ```bash
-# Using invoke
-invoke build
+make build
 ```
 
 ## Test
 
 ```bash
-# Using invoke
-invoke test
-invoke coverage
-# Using pytest
-py.test
-pytest --cov=src/lcli/ .
+make test
+make lint
 ```
 
 # Use cases
@@ -121,7 +114,7 @@ Shell proxy arguments are passed literally; `$VAR` and backticks are not expande
 # Contribute
 
 Feel free to contribute to this project and make developer life essayer:
-- by submitting new ideas as a github issue [here](https://github.com/georgebabarus/lcli/issues/new)
+- by submitting new ideas as a github issue [here](https://github.com/a42ss/flex-cli/issues/new)
 - by making pull request with specific bug fixes
 - for new features or architectural change please contact [George Babarus](https://github.com/georgebabarus) to avoid double work on any way.
 
@@ -129,6 +122,7 @@ Feel free to contribute to this project and make developer life essayer:
 
 This project is developed by AI agents from human-approved plans and architecture decisions:
 
+- Set up development dependencies with `make install_all`.
 - [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how specs are written,
   approved and implemented.
 - [AGENTS.md](AGENTS.md): instructions for AI coding agents.

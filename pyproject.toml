@@ -76,7 +76,6 @@ types-PyYAML = "*"
 # Build tools
 build = "*"
 twine = "*"
-invoke = "*"
 pipreqs = "*"
 flake8 = "*"
 isort = "*"
