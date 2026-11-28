@@ -8,7 +8,7 @@ if [ -f "$BASEDIR/.env" ] && [ -z ${FLEX_SHELL_PROXY_ENV_NAME+x} ]; then
 fi
 
 CURRENT_SCRIPT_NAME=$(basename "$0" | sed 's/-/_/g')
-CURRENT_CONTAINER_NAME_NAME="FLEX_ALIAS_${CURRENT_SCRIPT_NAME^^}"
+CURRENT_CONTAINER_NAME_NAME="FLEX_ALIAS_$(printf '%s' "$CURRENT_SCRIPT_NAME" | tr '[:lower:]' '[:upper:]')"
 CURRENT_COMMAND_NAME=${!CURRENT_CONTAINER_NAME_NAME}
 
-bash -c "${CURRENT_COMMAND_NAME} $*"
+bash -c "${CURRENT_COMMAND_NAME} \"\$@\"" "$CURRENT_SCRIPT_NAME" "$@"

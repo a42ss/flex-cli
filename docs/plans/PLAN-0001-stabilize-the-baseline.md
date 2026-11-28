@@ -397,7 +397,7 @@ cache cleanup and symlink creation shell out (R-08).
 ### PLAN-0001-T11: Make the proxy scripts portable to bash 3.2 and argument-safe
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
