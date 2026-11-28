@@ -24,14 +24,22 @@ def main(init_params: Optional[dict] = None):
         app.run()
         app.logger.info("end")
     except ModuleNotFoundError as error:
-        print("\n")
-        print("Module dependencies are not met: " + str(error))
-        print(
-            "Please install all requirements defined in requirements.txt of "
-            + EXECUTABLE_NAME
-            + " before running the application."
-        )
-        print("\n")
+        print("Module dependencies are not met: " + str(error), file=sys.stderr)
+        print("Missing module: " + str(error.name), file=sys.stderr)
+        if error.name == "ansible" or (
+            error.name and error.name.startswith("ansible.")
+        ):
+            print(
+                'Install the optional dependency with: pip install "flex-cli[ansible]"',
+                file=sys.stderr,
+            )
+        else:
+            print(
+                "Please install all requirements defined in requirements.txt of "
+                + EXECUTABLE_NAME
+                + " before running the application.",
+                file=sys.stderr,
+            )
 
     except Exception as error:
         print("Unexpected error: " + str(error))
