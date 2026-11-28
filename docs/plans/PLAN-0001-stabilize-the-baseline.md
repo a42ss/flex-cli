@@ -261,7 +261,7 @@ the default handler and starts an interactive bash session (R-06).
 ### PLAN-0001-T07: Build one distribution from pyproject.toml
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02, PLAN-0001-T04]
 agent: implementer
 ```
