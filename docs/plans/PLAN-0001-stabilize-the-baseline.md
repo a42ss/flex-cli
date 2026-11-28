@@ -305,7 +305,7 @@ point to an old repository name (R-24).
 ### PLAN-0001-T08: Remove dead and shadowed code
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
