@@ -1,3 +1,4 @@
+import sys
 from typing import Callable, Optional
 
 from ..api.application import ApplicationResultInterface
@@ -25,4 +26,4 @@ class CliResponse(ApplicationResultInterface):
 
         if after_execute_callback is not None:
             after_execute_callback()
-        exit(self._exit_code)
+        sys.exit(self._exit_code)
