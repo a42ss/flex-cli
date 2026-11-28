@@ -106,7 +106,7 @@ isn't black-formatted, so `make lint` stops before flake8, mypy and bandit run.
 ### PLAN-0001-T02: Make the Ansible integration optional and fix its builder registration
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
