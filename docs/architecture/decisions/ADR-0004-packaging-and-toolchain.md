@@ -1,11 +1,15 @@
 ---
 id: ADR-0004
 title: Packaging and developer toolchain
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-28
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-28
+  digest: "sha256:53a1448602d6c99b3e8226f15bf70636eb9be7fd725c96a74b5895a58d806132"
 ---
 
 # ADR-0004: Packaging and developer toolchain
