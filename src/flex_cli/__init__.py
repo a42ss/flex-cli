@@ -1,2 +1,7 @@
-__version__: str = "0.1.35"
+import lcli
+
+
+__version__ = lcli.__version__
+
+
 EXECUTABLE_NAME = "flex-cli"
