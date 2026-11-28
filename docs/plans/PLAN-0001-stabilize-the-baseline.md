@@ -461,7 +461,7 @@ Several files describe tooling that no longer exists or targets end-of-life Pyth
 ### PLAN-0001-T13: Make CI checks blocking and current
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T04, PLAN-0001-T12]
 agent: implementer
 ```
