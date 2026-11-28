@@ -137,7 +137,7 @@ dependency:
 	$(POETRY) -m poetry show --no-dev --tree
 
 .PHONY: lint
-lint: $(INSTALL_STAMP)
+lint: $(INSTALL_FLAG)
 	@echo POETRY: Start lint check
 	@echo POETRY: isort
 	$(POETRY) run isort --profile=black --lines-after-imports=2 --check-only ./src --virtual-env=$(VENV)
@@ -152,7 +152,7 @@ lint: $(INSTALL_STAMP)
 	@echo POETRY: Done the lint check
 
 .PHONY: lint_fix
-lint_fix: $(INSTALL_STAMP)
+lint_fix: $(INSTALL_FLAG)
 	@echo POETRY: Start lint fix
 	@echo POETRY: isort
 	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
@@ -167,9 +167,9 @@ lint_fix: $(INSTALL_STAMP)
 	@echo POETRY: Done the lint check
 
 .PHONY: format
-format: $(INSTALL_STAMP)
-	$(VENV)/bin/isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	$(VENV)/bin/black ./src
+format: $(INSTALL_FLAG)
+	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
+	$(POETRY) run black ./src
 
 .PHONY: clean
 clean:
