@@ -1,7 +1,7 @@
 ---
 id: PLAN-0001
 title: Stabilize the baseline
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-28
@@ -493,7 +493,7 @@ v2 action (R-21, R-23).
 ### PLAN-0001-T14: Add smoke tests and a coverage floor
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02, PLAN-0001-T03, PLAN-0001-T06, PLAN-0001-T07, PLAN-0001-T08, PLAN-0001-T09, PLAN-0001-T10, PLAN-0001-T11]
 agent: implementer
 ```
