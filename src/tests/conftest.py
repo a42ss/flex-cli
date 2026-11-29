@@ -116,14 +116,20 @@ def lcli_app(
     """Return ``create(*arguments, commands=None)``, building an in-process lcli App.
 
     create() writes ``commands`` (YAML text) to .lcli/commands.yml in the isolated
-    cwd, sets sys.argv to ``["lcli", *arguments]`` and returns the App. The App's
-    global side effects (class-level flags, cached builders, sys.path entries and
-    log handlers) are undone after the test.
+    cwd, sets sys.argv to ``["lcli", *arguments]`` and returns the App. Terminal
+    styling is disabled, so output doesn't depend on a TTY. The App's global side
+    effects (class-level flags, cached builders, sys.path entries and log handlers)
+    are undone after the test.
     """
+    from blessings import Terminal
+
     import lcli
     from lcli.app import App
     from lcli.command.builders import CommandBuilderFactory
 
+    plain_terminal = Terminal(force_styling=None)
+    monkeypatch.setattr(App, "translator", plain_terminal)
+    monkeypatch.setattr(App, "__", plain_terminal)
     monkeypatch.setattr(App, "_flags", {})
     monkeypatch.setattr(CommandBuilderFactory, "_builders_instances_cache", {})
     monkeypatch.setattr(sys, "path", list(sys.path))

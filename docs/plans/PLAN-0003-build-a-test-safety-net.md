@@ -138,7 +138,7 @@ agent: implementer
 ### PLAN-0003-T05: Test interactive-mode navigation
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T03]
 agent: implementer
 ```
