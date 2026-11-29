@@ -157,7 +157,7 @@ rule 2 in `src/flex_cli/core/paths.py`:
 ### PLAN-0005-T03: Add the error hierarchy and lazy logging
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0005-T01]
 agent: implementer
 ```
