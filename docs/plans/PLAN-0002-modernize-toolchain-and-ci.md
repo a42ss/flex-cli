@@ -230,10 +230,9 @@ agent: implementer
 ### PLAN-0002-T05: Upgrade outdated dependencies
 
 ```yaml
-status: blocked
+status: done
 depends_on: [PLAN-0002-T01]
 agent: implementer
-blocked_reason: "Only Python 3.15.0b3 is available; PyYAML segfaults during Ansible import and its source build also segfaults, so the required 3.15 matrix cannot be verified."
 ```
 
 - Upgrade pyfiglet to 1.x and remove the `setuptools` runtime dependency (R-04, R-19).

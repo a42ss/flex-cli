@@ -27,19 +27,18 @@ keywords = [
 ]
 
 dependencies = [
-    "fire>=0.4,<0.6",
+    "fire>=0.7,<0.8",
     "pinject>=0.14,<0.15",
     "prompt-toolkit>=3.0,<4.0",
     "PyYAML>=6.0,<7.0",
     "jsonschema>=4.5,<5.0",
-    "pyfiglet>=0.8,<0.9",
+    "pyfiglet>=1.0,<2.0",
     "blessings>=1.7,<2.0",
     "python-dotenv>=1.0,<2.0",
-    "setuptools>=68.2,<69.0",
 ]
 
 [project.optional-dependencies]
-ansible = ["ansible>=6.4,<7"]
+ansible = ["ansible>=6.4"]
 
 [project.urls]
 Homepage = "https://github.com/a42ss/flex-cli"
