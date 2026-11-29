@@ -369,7 +369,7 @@ agent: implementer
 ### PLAN-0002-T07: Keep dependencies and actions updated automatically
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T06]
 agent: implementer
 ```
