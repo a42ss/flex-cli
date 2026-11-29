@@ -162,7 +162,7 @@ agent: implementer
 ### PLAN-0004-T02: Pin configuration layering, validation and the cache
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T01]
 agent: implementer
 ```
