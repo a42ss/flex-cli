@@ -1,7 +1,7 @@
 ---
 id: PLAN-0003
 title: Build a test safety net
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-29
@@ -194,7 +194,7 @@ agent: implementer
 ### PLAN-0003-T08: Raise the coverage floor and document testing
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T02, PLAN-0003-T04, PLAN-0003-T05, PLAN-0003-T06, PLAN-0003-T07]
 agent: implementer
 ```
