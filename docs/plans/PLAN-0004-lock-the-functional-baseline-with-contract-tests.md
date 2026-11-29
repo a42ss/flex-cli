@@ -348,7 +348,7 @@ No test may start the shell session (no test runs `flex-cli` without `-handler` 
 ### PLAN-0004-T07: Pin the shell session and the proxies
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T01]
 agent: implementer
 ```
