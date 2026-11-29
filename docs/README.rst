@@ -62,8 +62,8 @@ Install from source
    invoke install
    #from project root directory
    ./install
-   #or 
-   python3 -m pip install -r requirements.txt
+   #or
+   uv sync --all-groups
    python3 -m pip install . --user
 
 Software dependencies

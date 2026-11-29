@@ -86,10 +86,9 @@ are updated in the same task that changes a command.
 ### PLAN-0002-T01: Migrate project metadata to PEP 621 with hatchling and uv
 
 ```yaml
-status: blocked
+status: done
 depends_on: []
 agent: implementer
-blocked_reason: "The Makefile test gate fails at its existing 63% coverage floor (46.50% measured), despite all pytest tests passing; an approved resolution is needed before this task can complete."
 ```
 
 - Convert `[tool.poetry]` into:

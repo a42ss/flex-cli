@@ -39,7 +39,7 @@ def main(init_params: Optional[dict] = None) -> int:
             )
         else:
             print(
-                "Please install all requirements defined in requirements.txt of "
+                "Please install all dependencies for "
                 + EXECUTABLE_NAME
                 + " before running the application.",
                 file=sys.stderr,

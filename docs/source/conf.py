@@ -45,9 +45,7 @@ source_suffix = {
 source_parsers = {
 }
 
-exclude_patterns = [
-    'requirements.txt'
-]
+exclude_patterns = []
 locale_dirs = ['locale/']
 gettext_compact = False
 
