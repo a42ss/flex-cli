@@ -94,6 +94,14 @@ def test_every_kept_or_changed_feature_is_covered_or_pending(
     )
 
 
+def test_pending_stays_empty() -> None:
+    # Every feature that ADR-0009 keeps or changes has a contract test.
+    assert not PENDING, (
+        "Add a contract test for each of these features instead of listing them in "
+        "PENDING in src/tests/contract/inventory.py: " + ", ".join(sorted(PENDING))
+    )
+
+
 def test_no_pending_feature_is_covered(
     features: dict[str, str], used: dict[str, list[str]]
 ) -> None:

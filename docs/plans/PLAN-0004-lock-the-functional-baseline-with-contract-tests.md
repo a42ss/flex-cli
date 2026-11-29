@@ -1,10 +1,10 @@
 ---
 id: PLAN-0004
 title: Lock the functional baseline with contract tests
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 adrs: [ADR-0009]
 depends_on: [PLAN-0003]
 approval:
@@ -394,7 +394,7 @@ proxied command makes the proxy exit with its status and shows its stderr) and f
 ### PLAN-0004-T08: Pin integrations and close the inventory
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T02, PLAN-0004-T04, PLAN-0004-T05, PLAN-0004-T06, PLAN-0004-T07]
 agent: implementer
 ```

@@ -339,10 +339,12 @@ ADR-0009 and checks that:
   `inventory.py`;
 - no feature in `PENDING` has a contract test, and `PENDING` lists only features that are kept or
   changed;
-- every feature id that a test uses is listed in ADR-0009 and isn't dropped.
+- every feature id that a test uses is listed in ADR-0009 and isn't dropped;
+- `PENDING` is empty.
 
-`PENDING` started with every feature that isn't dropped. A change that adds the first contract test
-of a feature removes the feature from `PENDING`; the check fails until it does. Failures name the
+`PENDING` started with every feature that isn't dropped, and the tasks of PLAN-0004 removed each
+feature as they added its first contract test. Every feature has a contract test now, so `PENDING`
+must stay empty: a feature added to the inventory comes with its contract test. Failures name the
 ids, and where the tests use them.
 
 ### Changing a contract test

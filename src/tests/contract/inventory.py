@@ -8,6 +8,8 @@ test_inventory.py checks three rules with these functions:
   ADR-0009 keeps or changes (stale_pending_features);
 - every id that a test uses is a feature that ADR-0009 lists and doesn't drop
   (invalid_feature_ids).
+
+It also requires PENDING to be empty.
 """
 
 import ast
@@ -27,15 +29,10 @@ ADR_0009 = (
 )
 CONTRACT_TESTS = Path(__file__).resolve().parent
 
-# The features that don't have a contract test yet. Each task of PLAN-0004 removes the
-# ids that its tests cover.
-PENDING: frozenset[str] = frozenset(
-    {
-        "F-50",
-        "F-51",
-        "F-52",
-    }
-)
+# The features that don't have a contract test yet. The tasks of PLAN-0004 removed the
+# ids that their tests cover until none was left, and test_inventory.py requires PENDING
+# to stay empty: a feature added to the inventory comes with its contract test.
+PENDING: frozenset[str] = frozenset()
 
 FEATURE_ID = re.compile(r"F-\d+")
 DISPOSITION = re.compile(r"(Keep|Change|Drop)\b")

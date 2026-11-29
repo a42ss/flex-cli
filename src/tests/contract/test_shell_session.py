@@ -1,4 +1,5 @@
-"""Contract tests of the shell session and the proxies (ADR-0009, F-40 to F-49).
+"""Contract tests of the shell session and the proxies (ADR-0009, F-40 to F-49, and the
+bash versions of F-51).
 
 ``flex-cli`` without arguments starts the shell session: an interactive bash with the
 project's environment. Each test runs it in the project of the ``project`` fixture, with
@@ -366,10 +367,11 @@ def test_path_starts_with_the_project_directories(
     assert seen["env"]["FLEX_SHELL_PROXY_ENV_NAME"] == "local"
 
 
-# F-43 to F-45: the proxy scripts, run with each bash.
+# F-43 to F-45: the proxy scripts, run with each bash, which covers the bash versions
+# of F-51.
 
 
-@pytest.mark.feature("F-43")
+@pytest.mark.feature("F-43", "F-51")
 def test_a_container_proxy_runs_docker_compose_exec_in_the_work_dir(
     project: Workspace, proxy_shell: Shell
 ) -> None:
@@ -392,7 +394,7 @@ def test_a_container_proxy_runs_docker_compose_exec_in_the_work_dir(
     ]
 
 
-@pytest.mark.feature("F-43")
+@pytest.mark.feature("F-43", "F-51")
 def test_a_container_proxy_retries_without_the_work_dir_when_it_is_missing(
     project: Workspace, proxy_shell: Shell
 ) -> None:
@@ -407,7 +409,7 @@ def test_a_container_proxy_retries_without_the_work_dir_when_it_is_missing(
     ]
 
 
-@pytest.mark.feature("F-43")
+@pytest.mark.feature("F-43", "F-51")
 @pytest.mark.xfail(
     strict=True,
     reason="C-19: the container proxy exits with the status of the proxied command "
@@ -428,7 +430,7 @@ def test_a_failing_proxied_command_fails_the_proxy_and_shows_its_stderr(
     assert "boom" in stderr.read_text("utf-8")
 
 
-@pytest.mark.feature("F-44")
+@pytest.mark.feature("F-44", "F-51")
 def test_an_alias_proxy_passes_its_arguments_literally(
     project: Workspace, proxy_shell: Shell
 ) -> None:
@@ -440,7 +442,7 @@ def test_an_alias_proxy_passes_its_arguments_literally(
     ]
 
 
-@pytest.mark.feature("F-45")
+@pytest.mark.feature("F-45", "F-51")
 def test_proxies_work_outside_the_session_with_its_snapshots(
     project: Workspace, proxy_shell: Shell, cli: Cli
 ) -> None:
