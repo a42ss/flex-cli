@@ -15,7 +15,7 @@ Set up your environment
 
    .. code:: console
 
-       $ make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
+       $ make setup
 
 
 Making changes

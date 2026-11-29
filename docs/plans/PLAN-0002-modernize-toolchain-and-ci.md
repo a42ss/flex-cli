@@ -10,7 +10,7 @@ depends_on: [PLAN-0001]
 approval:
   by: georgebabarus
   date: 2026-11-29
-  digest: "sha256:189e65735c42fce92487eb7288e2ac150ec8597a65c420a30c812bd890c85752"
+  digest: "sha256:9e613d44bf61771c3bab7d00af9052c9f473dd386b598ea2b6b49ed56c7d5bee"
 ---
 
 # PLAN-0002: Modernize the toolchain and CI/CD
@@ -101,22 +101,29 @@ ordinary development needs neither Docker nor a Jenkins controller, and image bu
 `make check` without recursively building images. `AGENTS.md`, the `implement-next-task`
 skill and directly affected guidance are updated in the same task that changes a command.
 
-To start T14 while the old preflight still points at Poetry, bootstrap on the plan branch
-with `uv sync --all-groups --python 3.12` instead of the legacy `install_all` command. Use
-stable CPython 3.12 for the transitional quality-gate validation, not a local prerelease
-interpreter. T14 updates the preflight to `make setup` for subsequent tasks. This does not
-change the supported runtime range or the full compatibility matrix owned by T05 and T06.
+T14 has completed the bootstrap transition. T02 and subsequent tasks use `make setup` in
+the implementer preflight. Use stable CPython 3.12 for transitional quality-gate validation,
+not a local prerelease interpreter. This does not change the supported runtime range or the
+full compatibility matrix owned by T05 and T06.
 
-After a human re-approves this amendment, reset the two blocked tasks through specctl;
-approval alone does not change task statuses:
+Workflow validation throughout this plan uses the official
+[actionlint 1.7.12 release](https://github.com/rhysd/actionlint/releases/tag/v1.7.12).
+It is a Go CLI, not a Python package runnable through uvx. Install the prebuilt binary for
+the host platform, verify its published checksum or GitHub artifact attestation, and put it
+on `PATH`. An existing installation, including Homebrew, is usable if `actionlint -version`
+reports 1.7.12. Keep the validator's checks enabled; do not ignore deprecated-action findings.
+The minimum checkout/setup-python runtime upgrades required to pass T02 validation belong
+to T02, while T06 retains workflow consolidation and SHA pinning.
+
+After a human re-approves this amendment, reset only T02 through specctl;
+approval alone does not change its blocked status:
 
 ```bash
-make specs-task ID=PLAN-0002-T14 STATUS=todo
 make specs-task ID=PLAN-0002-T02 STATUS=todo
 make specs-next PLAN=PLAN-0002
 ```
 
-The next task must be T14. T02 remains dependency-gated until T14 is done; T01 and T05 stay done.
+The next task must be T02. T01, T05 and T14 stay done; do not reopen T14.
 
 ## Tasks
 
@@ -214,10 +221,9 @@ agent: implementer
 ### PLAN-0002-T02: Rewrite the Makefile on top of uv
 
 ```yaml
-status: blocked
+status: done
 depends_on: [PLAN-0002-T01, PLAN-0002-T14]
 agent: implementer
-blocked_reason: "The required uvx actionlint command cannot resolve a PyPI package; the official actionlint binary then fails on existing checkout/setup-python v3 actions, whose pinning belongs to T06. Amend the validation/dependency or authorize the action updates first."
 ```
 
 - Provide the targets `help`, `setup` (`uv sync --all-groups`), `test`, `lint`, `format`,
@@ -239,6 +245,9 @@ blocked_reason: "The required uvx actionlint command cannot resolve a PyPI packa
   and `docs/development/ai-workflow.md`, preserving T14's bootstrap and formatter corrections.
   Update the affected bootstrap snippets in `README.md`, `docs/source/installing.rst` and
   `docs/source/contributing.rst` as well; T11 owns their broader documentation update.
+  Document the official actionlint installation and version verification from the Approach
+  in `docs/development/ai-workflow.md`, and list it as a workflow-validation prerequisite in
+  `AGENTS.md`. Do not add an actionlint dependency to the Python dependency groups.
 - Update `.github/workflows/python-package.yml` to install uv, set `UV_PYTHON` to the existing
   `matrix.python-version` value for the build job, and run `make setup` instead of
   `make install_all`. Preserve the triggers, Python 3.11/3.12 matrix and `make lint`/`make test`
@@ -246,6 +255,11 @@ blocked_reason: "The required uvx actionlint command cannot resolve a PyPI packa
 - Replace Poetry setup/build commands in `.github/workflows/python-publish.yml` with uv
   equivalents. Keep its existing release trigger and publishing behavior; T08 owns the release
   workflow redesign.
+- In that publishing workflow, upgrade `actions/checkout@v3` to `actions/checkout@v7` and
+  `actions/setup-python@v3` to `actions/setup-python@v7` to repair the deprecated runtimes
+  rejected by actionlint. These two major-version upgrades are explicitly in T02's scope;
+  preserve the release trigger, permissions, Python selection and publishing step. T06
+  still owns SHA pinning, not these prerequisite runtime repairs.
 
 **Acceptance criteria**
 
@@ -257,12 +271,13 @@ blocked_reason: "The required uvx actionlint command cannot resolve a PyPI packa
 - [ ] `git grep -nE "install_all|lint_fix" -- README.md docs/source` returns no matches (exit 1).
 - [ ] `git grep -nE "^(create_version|publish|upload|upload_test):" -- Makefile` returns no
       matches (exit 1).
-- [ ] `uv build` and
-      `uvx actionlint .github/workflows/python-package.yml .github/workflows/python-publish.yml`
-      pass. The build workflow retains its triggers and Python 3.11/3.12 matrix, with
+- [ ] `actionlint -version` reports 1.7.12. `uv build` and
+      `actionlint .github/workflows/python-package.yml .github/workflows/python-publish.yml`
+      exit 0 without ignore filters or disabled checks. The build workflow retains its
+      triggers and Python 3.11/3.12 matrix, with
       `UV_PYTHON` selecting that matrix version for setup and the gates. The publishing
-      workflow retains its current release trigger and publishing step; its redesign
-      remains in T08.
+      workflow uses checkout/setup-python v7 and retains its current release trigger,
+      permissions, Python selection and publishing step; its redesign remains in T08.
 
 ### PLAN-0002-T03: Replace black, isort and flake8 with ruff
 
@@ -341,12 +356,15 @@ agent: implementer
     report as an artifact and writing a job summary.
 - Use least-privilege `permissions`, a `concurrency` group, and actions pinned to commit SHAs
   with version comments.
+- Preserve T02's required checkout/setup-python runtime upgrades when applying SHA pins;
+  those upgrades must not be deferred until this task.
 
 **Acceptance criteria**
 
 - [ ] `ci.yml` is the only workflow that runs tests, and it covers the full matrix.
 - [ ] Every `uses:` reference is pinned to a 40-character SHA.
-- [ ] `actionlint` (run via `uvx` or Docker) reports no errors.
+- [ ] `actionlint .github/workflows/ci.yml`, using the official version from the Approach,
+      exits 0 without ignored findings or disabled checks.
 
 ### PLAN-0002-T07: Keep dependencies and actions updated automatically
 

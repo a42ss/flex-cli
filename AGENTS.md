@@ -89,7 +89,10 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 - Setup: `make setup` (requires uv and Python 3.11+).
 - Tests: `make test`. Single file: `uv run pytest src/tests/unit/test_lcli.py -q`.
 - Lint, types and security: `make lint` (isort, black, flake8, mypy, bandit on `src/`).
-- Auto-format: `make format`; `make lint_fix` formats and then runs the full lint gate.
+- Auto-format: `make format`.
+- Workflow validation: install the official actionlint 1.7.12 binary for your platform,
+  verify its published checksum or GitHub artifact attestation, and confirm
+  `actionlint -version` reports `1.7.12`.
 - Specs: `make specs-check`, `make specs-list`, `make specs-next [PLAN=PLAN-NNNN]`,
   `make specs-show ID=<id>`, `make specs-task ID=<TASK-ID> STATUS=<status> [REASON="..."]`.
 - Run the CLIs from source with `uv run lcli ...` or `uv run flex-cli ...`.

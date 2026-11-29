@@ -1,195 +1,68 @@
-#!make
-$(shell touch .env)
-include .env
-
-NAME := flex_cli
 COVERAGE_PERCENTAGE := 63
-
-SYSTEM_PYTHON = $(shell command -v python3 2> /dev/null)
-
-RM = rm
-PRJ_DIR = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-VENV ?= $(PRJ_DIR)venv
-POETRY ?= $(VENV)/bin/poetry
-PYTHON ?= $(VENV)/bin/python
-INSTALL_FLAG := $(VENV)/.install.$(NAME)
-
-VERSION = $(or $(VERSION_OVERWRITE),$(shell $(POETRY) run python bin/print_version.py))
+VERSION = $(shell uv run python -c "from importlib.metadata import version; print(version('flex-cli'))")
 
 .DEFAULT_GOAL := help
 
-.PHONY: help
+.PHONY: help setup test lint format typecheck security check build docs clean
 help:
-	@echo "Please use 'make <target>' where <target> is one of"
-	@echo ""
-	@echo "  install     install packages and prepare environment"
-	@echo "  update      update packages all packages at the latest supported version"
-	@echo "  clean       remove all temporary files"
-	@echo "  lint        run the code linters"
-	@echo "  format      reformat code"
-	@echo "  test        run all the tests"
-	@echo "  build       update the version, build the binaries, create the, git tag"
-	@echo "  publish     publish the binaries"
-	@echo ""
-	@echo "Spec-driven development (docs/development/ai-workflow.md):"
-	@echo "  specs-check    validate plans and ADRs"
-	@echo "  specs-list     list plans and ADRs with status and progress"
-	@echo "  specs-next     show the next ready task [PLAN=PLAN-NNNN]"
-	@echo "  specs-show     show a task brief, plan or ADR: ID=<id>"
-	@echo "  specs-task     change a task status: ID=<task> STATUS=<status> [REASON=\"...\"]"
-	@echo "  specs-new      scaffold a draft: KIND=<plan|adr> TITLE=\"...\""
-	@echo "  specs-approve  HUMANS ONLY - approve and seal a spec: ID=<id> BY=<github-handle>"
-	@echo ""
-	@echo "Check the Makefile to know exactly what each target is doing."
+	@echo "Available targets:"
+	@echo "  help         list available targets"
+	@echo "  setup        sync all uv dependency groups"
+	@echo "  test         run pytest with coverage reports and the 63% floor"
+	@echo "  lint         run isort, Black, Flake8, mypy and Bandit"
+	@echo "  format       apply isort and Black formatting"
+	@echo "  typecheck    run mypy"
+	@echo "  security     run Bandit"
+	@echo "  check        run tests, lint and spec validation"
+	@echo "  build        build the wheel and source distribution"
+	@echo "  docs         build the documentation site"
+	@echo "  clean        remove generated environments and build/test output"
+	@echo "  specs-check  validate plans and ADRs"
+	@echo "  specs-list   list plans and ADRs with status and progress"
+	@echo "  specs-next   show the next ready task [PLAN=PLAN-NNNN]"
+	@echo "  specs-show   show a task brief, plan or ADR: ID=<id>"
+	@echo "  specs-task   change a task status: ID=<task> STATUS=<status> [REASON=\"...\"]"
+	@echo "  specs-new    scaffold a draft: KIND=<plan|adr> TITLE=\"...\""
+	@echo "  specs-approve HUMANS ONLY: ID=<id> BY=<github-handle>"
 
-$(VENV):
-	@echo Create virtual environment in $(VENV)
-	@if [ -z $(SYSTEM_PYTHON) ]; then echo "Python 3 could not be found."; exit 2; fi
-	$(SYSTEM_PYTHON) -m venv $(VENV)
-
-$(PYTHON): $(VENV)
-
-$(POETRY):
-	@echo Install poetry in $(VENV)
-	$(PYTHON) -m pip install -r requirements/poetry.txt
-
-.PHONY: install
-install: $(INSTALL_FLAG)
-$(INSTALL_FLAG): $(VENV) $(PYTHON) poetry.lock $(POETRY)
-	@echo Poetry install all requirements in $(VENV)
-	$(POETRY) install
-	touch $(INSTALL_FLAG)
-
-.PHONY: install_all
-install_all: $(VENV) $(PYTHON) poetry.lock $(POETRY)
-	@echo Poetry install all groups requirements in $(VENV)
-	$(POETRY) install --with=test --with=docs --with=build --with=poetry --all-extras
-	touch $(INSTALL_FLAG)
-
-.PHONY: install_for_user
-install_for_user:
-	./install -u
-
-.PHONY: install_for_system
-install_for_system:
-	./install
-
-.PHONY: update
-update: $(VENV) $(POETRY) pyproject.toml
-	@echo Poetry install all requirements in $(VENV)
-	$(POETRY) update
-
-.PHONY: setup
 setup:
 	uv sync --all-groups
 
-.PHONY: test
 test: setup
-	@echo UV: test
 	uv run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli
 
-uninstall: $(VENV)
-	$(VENV)/bin/pip uninstall -y $(NAME)
-
-.PHONY: build
-build: $(VENV) $(POETRY) install
-	@echo POETRY: Build $(VERSION)
-	$(POETRY) version $(VERSION)
-	$(POETRY) run python -c "from pathlib import Path; p=Path('src/lcli/__init__.py'); lines=p.read_text().splitlines(keepends=True); p.write_text(''.join('__version__: str = \"$(VERSION)\"\\n' if line.startswith('__version__') else line for line in lines))"
-	$(POETRY) build
-
-.PHONY: create_version
-create_version: $(VENV) $(POETRY) install test lint build
-	@echo POETRY: Create version $(VERSION)
-	git add src/lcli/__init__.py pyproject.toml poetry.lock
-	git commit -m "Bumping version to $(VERSION)" && true
-	git push origin
-	git tag $(VERSION)
-	git push origin $(VERSION)
-	@echo POETRY: Publish $(VERSION) on testpypi
-	$(POETRY) publish --username="$(PYPI_TEST_USERNAME)" --password="$(PYPI_TEST_PASSWORD)" --repository="$(PYPI_TEST_REPOSITORY)"
-	@echo POETRY: Create version done $(VERSION)
-
-.PHONY: publish
-publish: $(VENV) $(POETRY) install test lint build create_version
-	@echo POETRY: publish $(VERSION)
-	$(POETRY) publish --username="$(PYPI_USERNAME)" --password="$(PYPI_PASSWORD)" --repository="$(PYPI_REPOSITORY)"
-	@echo POETRY: publish done $(VERSION)
-
-upload_test: $(VENV)
-	$(VENV)/bin/python3 -m twine upload --repository testpypi dist/* --verbose
-	$(RM) -rf dist/*
-
-upload: $(VENV)
-	$(VENV)/bin/python3 -m twine upload dist/* --verbose
-	$(RM) -rf dist/*
-
-.PHONY: freeze
-freeze: $(VENV) $(POETRY)
-	@echo POETRY: export dependencies in txt files
-	$(POETRY) export --without-hashes -f requirements.txt -o requirements/binary.txt
-	$(POETRY) export --without-hashes -f requirements.txt -o requirements.txt
-	$(POETRY) export --without-hashes --only dev > requirements/dev.txt
-	$(POETRY) export --without-hashes --only docs > requirements/docs.txt
-	$(POETRY) export --without-hashes --only build > requirements/build.txt
-	$(POETRY) export --without-hashes --only test > requirements/test.txt
-	$(POETRY) export --without-hashes --only poetry > requirements/poetry.txt
-
-.PHONY: dependency
-dependency:
-	$(POETRY) -m poetry show --no-dev --tree
-
-.PHONY: lint
 lint: setup
-	@echo UV: Start lint check
-	@echo UV: isort
-	uv run isort --profile=black --check-only ./src
-	@echo UV: black
-	uv run black --check ./src --diff
-	@echo UV: flake8
-	uv run flake8 --ignore=W503,E501,E203 ./src
-	@echo UV: mypy
-	uv run mypy ./src/ --ignore-missing-imports
-	@echo UV: bandit
-	uv run bandit -r ./src -c pyproject.toml
-	@echo UV: Done the lint check
+	uv run isort --profile=black --check-only src
+	uv run black --check src --diff
+	uv run flake8 --ignore=W503,E501,E203 src
+	uv run mypy src --ignore-missing-imports
+	uv run bandit -r src -c pyproject.toml
 
-.PHONY: lint_fix
-lint_fix: setup
-	@echo UV: Start lint fix
-	@echo UV: isort
-	uv run isort --profile=black ./src
-	@echo UV: black
-	uv run black ./src
-	@echo UV: flake8
-	uv run flake8 --ignore=W503,E501,E203 ./src
-	@echo UV: mypy
-	uv run mypy ./src --ignore-missing-imports
-	@echo UV: bandit
-	uv run bandit -r ./src -c pyproject.toml
-	@echo UV: Done the lint check
-
-.PHONY: format
 format: setup
-	uv run isort --profile=black ./src
-	uv run black ./src
+	uv run isort --profile=black src
+	uv run black src
 
-.PHONY: clean
+typecheck: setup
+	uv run mypy src --ignore-missing-imports
+
+security: setup
+	uv run bandit -r src -c pyproject.toml
+
+check: test lint specs-check
+
+build: setup
+	@echo "Building flex-cli $(VERSION)"
+	uv build
+
+docs: setup
+	uv run sphinx-build -b html docs/source docs/build
+
 clean:
-	@echo Clean all
-	$(POETRY) env remove --all
-	$(PYTHON) -m pip uninstall -y poetry
-	$(RM) -rf $(VENV) .coverage .mypy_cache build/* dist/* .pytest_cache htmlcov coverage.xml
-	find . -type d -name "__pycache__" | xargs rm -rf {};
+	rm -rf .venv .coverage .mypy_cache build dist .pytest_cache htmlcov coverage.xml docs/build
+	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 # Spec-driven development: see docs/development/ai-workflow.md.
-# specctl needs PyYAML; prefer uv, then the system python3.
-UV := $(shell command -v uv 2> /dev/null)
-ifneq ($(UV),)
-SPECCTL ?= $(UV) run --no-project --with pyyaml python -m tools.specctl
-else
-SPECCTL ?= python3 -m tools.specctl
-endif
+SPECCTL ?= uv run --no-project --with pyyaml python -m tools.specctl
 
 # Arguments reach specctl through the environment, unexpanded: `$`, backticks and quotes in
 # values such as REASON or TITLE are never interpreted by make or the shell.

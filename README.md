@@ -122,7 +122,7 @@ Feel free to contribute to this project and make developer life essayer:
 
 This project is developed by AI agents from human-approved plans and architecture decisions:
 
-- Set up development dependencies with `make install_all`.
+- Set up development dependencies with `make setup`.
 - [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how specs are written,
   approved and implemented.
 - [AGENTS.md](AGENTS.md): instructions for AI coding agents.

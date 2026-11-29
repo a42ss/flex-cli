@@ -18,7 +18,7 @@ For a development environment, install all dependency groups with:
 
 .. code:: console
 
-    $ make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
+    $ make setup
 
 .. note::
     Note that form this point on there are two options to use lcli

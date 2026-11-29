@@ -64,6 +64,21 @@ flowchart LR
    the diff yourself, then push the `plan/plan-0001` branch, open a pull request (the template
    asks for traceability and evidence) and merge when CI is green.
 
+## Workflow validation
+
+Use the official [actionlint 1.7.12 release](https://github.com/rhysd/actionlint/releases/tag/v1.7.12)
+to validate GitHub Actions workflows. It is a Go binary, not a Python package runnable through
+uv. On macOS, install it with Homebrew:
+
+```bash
+brew install actionlint
+```
+
+For other platforms, download the prebuilt binary from the official release. Verify its
+published checksum or GitHub artifact attestation, put it on `PATH`, and confirm
+`actionlint -version` reports `1.7.12`. Do not ignore deprecated-action findings or disable
+validator checks.
+
 ## Spec format
 
 Use the templates in [docs/templates/](../templates/). Scaffold new specs with
@@ -215,8 +230,8 @@ listed approver.
 | `content changed after approval` | Revert the unintended edit, or amend and re-approve the spec |
 | `No ready task` | Read the reasons it prints: no approved plans, a blocked task, a prerequisite plan not done, a deprecated or superseded ADR, or validation errors |
 | `unknown agent '<name>'` | Create `.github/agents/<name>.agent.md`, or fix the task's `agent:` |
-| A legacy Make target requires Poetry | The `setup`, `test`, `lint`, `format` and `lint_fix` targets use uv; remaining Makefile targets are migrated in PLAN-0002-T02 |
-| `ModuleNotFoundError: yaml` from specctl | Install uv, or install PyYAML for the system Python fallback |
+| A Make target reports `uv: command not found` | Install uv using the instructions in the [README](../../README.md) |
+| `ModuleNotFoundError: yaml` from specctl | Install uv; the spec targets provide PyYAML through uv |
 
 ## Extending the workflow
 
