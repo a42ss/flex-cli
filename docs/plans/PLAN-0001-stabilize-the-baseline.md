@@ -1,12 +1,16 @@
 ---
 id: PLAN-0001
 title: Stabilize the baseline
-status: review
+status: approved
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 adrs: [ADR-0003]
 depends_on: []
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:bab7cea670b55504e9f34d070fc9acd184f2f390b5817e04c2283e7622392499"
 ---
 
 # PLAN-0001: Stabilize the baseline

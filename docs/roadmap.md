@@ -48,10 +48,10 @@ security and portability bugs are fixed, and the lint gate is green.
 - CI is blocking on Python 3.11 and 3.12.
 - R-01 to R-06, R-07 (proxy arguments), R-08, R-11 to R-13 and R-25 are closed.
 
-## Phase 2: Toolchain and CI/CD (PLAN-0002, draft)
+## Phase 2: Toolchain and CI/CD (PLAN-0002, ready for review)
 
 **Goal:** one modern toolchain behind a stable Makefile interface, and trustworthy CI and
-releases.
+releases, with optional future Jenkins support and self-contained Docker distributions.
 
 **Requires:** ADR-0003 and ADR-0004.
 
@@ -60,7 +60,11 @@ releases.
 - PEP 621, hatchling and `uv.lock`; ruff, mypy and bandit with no global skips.
 - CI covers Python 3.11–3.15 on Linux plus macOS, with actions pinned to SHAs and kept current by
   Dependabot.
-- Tag-driven releases with PyPI Trusted Publishing.
+- Tag-driven releases with Trusted Publishing to TestPyPI and PyPI.
+- Non-root Docker images containing all runtime dependencies and extras, verified offline for
+  Linux amd64/arm64 and delivered as loadable release archives.
+- Retained Jenkins pipelines using the same Makefile commands, without a private shared library
+  or a second publishing path.
 - R-10 and R-21 to R-23 are closed.
 
 ## Phase 3: Test safety net (PLAN-0003, draft; can run in parallel with Phase 2)

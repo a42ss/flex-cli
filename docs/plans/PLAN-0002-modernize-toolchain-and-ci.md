@@ -1,27 +1,37 @@
 ---
 id: PLAN-0002
 title: Modernize the toolchain and CI/CD
-status: draft
+status: approved
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 adrs: [ADR-0003, ADR-0004]
 depends_on: [PLAN-0001]
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:18dbedf5db59ca11cac2aec506eb76553ed9578a20bd2ee74365ab7e1cb7940c"
 ---
 
 # PLAN-0002: Modernize the toolchain and CI/CD
 
 ## Context
 
-After PLAN-0001 the project builds and its gates are green, but the toolchain is still the one
-the review criticized (R-10, R-21, R-22, R-23):
+PLAN-0001 must finish before implementation starts. It makes the build and gates reliable, but
+does not replace the toolchain criticized by the
+[baseline review](../reviews/2026-11-28-baseline-review.md) (R-10, R-21, R-22, R-23):
 
-- Poetry 1.6.1 runs in a separate `venv/` and creates a second environment.
-- Six exported requirements files have to be kept in sync by hand.
-- The black, isort and flake8 versions predate Python 3.12 f-strings.
-- Bandit has global skips.
-- CI only tests Python 3.11 and 3.12.
-- Releases publish with a long-lived token and ignore the tag.
+- The [Makefile](../../Makefile) installs Poetry in `venv/`, creates a second environment and
+  exports six requirements files.
+- [pyproject.toml](../../pyproject.toml) and `poetry.lock` retain the old quality tools and
+  global Bandit skips.
+- PLAN-0001 limits CI to Python 3.11 and 3.12; PLAN-0002 extends that matrix.
+- [python-publish.yml](../../.github/workflows/python-publish.yml) uses a long-lived PyPI token
+  and passes a version variable the Makefile ignores.
+- The [Dockerfile](../../Dockerfile) defaults to Python 3.8 on Debian buster, and its final stage
+  does not depend on its test stage.
+- Both [Jenkinsfiles](../../.jenkins/) depend on the private
+  `a42-jenkins-general-library` and GitVersion-specific environment variables.
 
 [ADR-0004](../architecture/decisions/ADR-0004-packaging-and-toolchain.md) defines the target, and
 [ADR-0003](../architecture/decisions/ADR-0003-supported-python-versions.md) requires testing
@@ -35,13 +45,24 @@ every supported CPython (3.11–3.15).
   `setup.*` or exported requirements files remain.
 - ruff, mypy, bandit (no global skips) and pytest with a coverage floor are blocking in CI on
   Python 3.11–3.15 (Linux) and 3.15 (macOS).
-- Releases are tag-driven and published with PyPI Trusted Publishing.
+- Releases are tag-driven: prereleases go to TestPyPI, and final releases go to TestPyPI and
+  then PyPI, using Trusted Publishing on both.
+- Keep Jenkins as an optional future runner of the same Makefile commands, without a private
+  shared-library dependency.
+- Package the application, all runtime Python dependencies (including the `ansible` extra) and
+  required OS libraries in non-root Docker images for `linux/amd64` and `linux/arm64`. After
+  loading an image, running the bundled CLIs requires neither network access nor host Python.
 
 ## Non-goals
 
 - Code restructuring (ADR-0005 to ADR-0008) beyond what the new linters require.
 - Raising the coverage floor. That is PLAN-0003.
 - New product features.
+- Provisioning a Jenkins controller, activating Jenkins jobs or configuring registry accounts.
+- Publishing images to container registries. The two package registries are PyPI and TestPyPI;
+  portable Docker archives are delivered as GitHub release assets.
+- Native containers for every OS or CPU, or bundling arbitrary project-specific wrapped tools
+  and services. macOS and Windows hosts require a Linux-container runtime such as Docker Desktop.
 
 ## Approach
 
@@ -49,13 +70,16 @@ Migrate in this order:
 
 1. metadata and locking (T01);
 2. the Makefile interface (T02), so the agent and developer commands change only once;
-3. the quality tools (T03, T04);
-4. dependencies (T05);
-5. CI and release (T06–T08);
-6. developer experience and docs (T09–T11).
+3. the quality tools and dependencies (T03–T05);
+4. CI and dependency automation (T06, T07);
+5. self-contained images and portable Docker archives (T10, T13);
+6. releases to both package registries (T08);
+7. hooks, optional Jenkins pipelines and documentation (T09, T12, T11).
 
-Each step keeps `make check` green. `AGENTS.md` and the `implement-next-task` skill are updated in
-the same task that changes a command.
+Python quality gates stay behind `make check`. Docker and Jenkins checks have separate targets,
+so ordinary development needs neither Docker nor a Jenkins controller, and image builds can run
+`make check` without recursively building images. `AGENTS.md` and the `implement-next-task` skill
+are updated in the same task that changes a command.
 
 ## Tasks
 
@@ -68,7 +92,7 @@ agent: implementer
 ```
 
 - Convert `[tool.poetry]` into:
-  - `[project]`: name, version, description, readme, license, authors, `requires-python >=3.11`,
+  - `[project]`: name, version, description, readme, license, authors, `requires-python >=3.11,<4`,
     dependencies, `optional-dependencies.ansible`, scripts and urls;
   - `[dependency-groups]`: `dev` and `docs`.
 - Build with hatchling and list the packages under `src/` explicitly
@@ -161,12 +185,15 @@ agent: implementer
 - Upgrade fire to 0.7, plus prompt-toolkit, jsonschema, PyYAML and python-dotenv to their latest
   compatible releases.
 - pinject and blessings stay until Phase 4, but must work on Python 3.11–3.15.
+- Include the `ansible` extra in compatibility checks; update its constraints if required to
+  support the declared Python versions without dropping the extra.
 
 **Acceptance criteria**
 
 - [ ] `uv tree --no-dev` shows no `setuptools` dependency.
 - [ ] The smoke tests from PLAN-0001-T14 pass on 3.11, 3.12, 3.13, 3.14 and 3.15
-      (`uv run --python 3.X pytest`), including a test that builds the `flex-cli` object graph.
+      (`uv run --all-extras --python 3.X pytest`), including tests that build the `flex-cli`
+      object graph and import the Ansible integration.
 - [ ] A test renders the interactive-mode banner with pyfiglet.
 
 ### PLAN-0002-T06: Consolidate CI into one workflow with a full Python matrix
@@ -209,30 +236,49 @@ agent: implementer
       entry.
 - [ ] The final report lists pull requests #61, #62, #64, #66, #67 and #68 for the owner to close.
 
-### PLAN-0002-T08: Publish releases from tags with PyPI Trusted Publishing
+### PLAN-0002-T08: Publish tagged releases to TestPyPI and PyPI with Trusted Publishing
 
 ```yaml
 status: todo
-depends_on: [PLAN-0002-T06]
+depends_on: [PLAN-0002-T06, PLAN-0002-T13]
 agent: implementer
 ```
 
 - Replace `python-publish.yml` with `release.yml`. On a `v*` tag it:
-  - checks that the tag matches `[project].version`;
+  - checks that the PEP 440 version after `v` matches `[project].version`, through a reusable
+    `make release-check TAG=<tag>` target;
   - runs `make check`;
-  - builds with `uv build`;
-  - publishes with `pypa/gh-action-pypi-publish` using `id-token: write` and attestations;
-  - creates a GitHub release.
+  - builds the wheel and sdist once with `uv build`, and builds and tests the Docker archives
+    with `make docker-package`;
+  - publishes the wheel and sdist to TestPyPI with `pypa/gh-action-pypi-publish`, OIDC,
+    attestations, `repository-url: https://test.pypi.org/legacy/` and environment `testpypi`;
+  - downloads the project wheel from TestPyPI with `--no-deps`, installs it in an isolated
+    environment with dependencies resolved only from PyPI, and runs `flex-cli --version` and
+    the packaged CLI smoke tests;
+  - for a final release only, publishes the identical wheel and sdist to PyPI through a
+    separate OIDC job and environment `pypi`, dependent on the successful TestPyPI smoke check;
+  - creates a GitHub release, marked prerelease when appropriate, attaching the Python
+    distributions, both Docker archives and their SHA-256 checksums.
+- Restrict `id-token: write` to publishing jobs and `contents: write` to the GitHub release job.
+  Pin all actions to commit SHAs.
 - Remove the token-based `create_version`, `publish`, `upload` and `upload_test` targets and the
   PyPI variables in `.env.sample`.
-- TBD (owner decision): confirm PyPI and TestPyPI trusted publishers are configured for
-  `a42ss/flex-cli` with the workflow `release.yml` and the environment `pypi`.
+- Document the human setup prerequisite: configure Trusted Publishers for `a42ss/flex-cli`,
+  workflow `release.yml`, on both registries with their respective `pypi` and `testpypi`
+  environments. Do not configure accounts or store fallback API tokens in this task.
 
 **Acceptance criteria**
 
-- [ ] A tag that doesn't match the version fails the workflow before publishing.
+- [ ] `uv run pytest src/tests/unit/test_release.py -q` passes tests for matching and mismatched
+      versions, malformed tags and PEP 440 prerelease detection. Invalid tags fail before
+      artifact building or publishing.
+- [ ] `release.yml` publishes prereleases only to TestPyPI; final releases publish the same
+      artifact checksums to TestPyPI and PyPI, with production publishing gated on the TestPyPI
+      install-and-smoke job.
 - [ ] No PyPI token is referenced anywhere in the repository.
-- [ ] `docs/development/releasing.md` documents the release steps.
+- [ ] `actionlint` reports no errors in `release.yml`.
+- [ ] `docs/development/releasing.md` documents both Trusted Publishers, environment protection,
+      prerelease versus final routing, failure recovery and downloading/loading Docker assets.
 
 ### PLAN-0002-T09: Add pre-commit hooks mirroring the Makefile
 
@@ -251,7 +297,7 @@ agent: implementer
 - [ ] `uvx pre-commit run --all-files` passes.
 - [ ] The README contributing section explains `uvx pre-commit install`.
 
-### PLAN-0002-T10: Decide the fate of the Dockerfile and Jenkins pipelines
+### PLAN-0002-T10: Build a self-contained non-root Docker runtime
 
 ```yaml
 status: todo
@@ -259,26 +305,104 @@ depends_on: [PLAN-0002-T06]
 agent: implementer
 ```
 
-- TBD (owner decision): keep the Dockerfile (rewritten as a uv-based multi-stage, non-root image
-  that runs `make check` in its build stage) or delete it.
-- TBD (owner decision): keep or delete `.jenkins/`, which uses the private library
-  `a42-jenkins-general-library`.
+- Keep and rewrite `Dockerfile` as a uv-based multi-stage build, using supported Python 3.15
+  slim Debian images and pinned base/uv image digests. Builder and runtime use matching Python,
+  OS and architecture.
+- Run `make check` in a `checks` stage that the final `runtime` stage depends on; the default
+  build must not bypass the gates.
+- Install the built wheel and the frozen runtime dependency graph from `uv.lock`, including
+  every runtime extra (`ansible` today), Bash and required OS libraries. Do not copy editable
+  installs, development/docs dependencies, compilers or package caches into the runtime.
+- Run as a non-root user with a writable `HOME` and workspace. Use an overridable default
+  command `flex-cli --help`, not an automatic interactive shell. All three installed entry
+  points must remain directly callable.
+- Update `.dockerignore` to exclude secrets, local environments, caches and VCS data. Project
+  workspaces/configuration are mounted explicitly; do not mount the Docker socket by default.
+- Add thin `make docker-build` and `make docker-test IMAGE=<image>` targets. The native build
+  defaults to `flex-cli:local`; runtime smoke tests use `--network none` and no source checkout.
+- Update the container usage section in `README.md`.
 
 **Acceptance criteria**
 
-- [ ] The repository contains only the container and CI definitions the owner decided to keep,
-      and they work: `docker build .` succeeds if the Dockerfile is kept.
+- [ ] `docker build -t flex-cli:local .` succeeds and runs the checks stage; making a Python
+      quality gate fail in an isolated fixture causes the build to fail.
+- [ ] `make docker-test IMAGE=flex-cli:local` passes: UID is nonzero, `HOME` is writable,
+      `flex-cli --version`, `lcli -- --help`, `fcli -- --help` and `ansible-playbook --version`
+      succeed with networking disabled.
+- [ ] `docker run --rm --network none flex-cli:local` prints help and exits 0 without prompting.
+- [ ] An isolated build-context fixture containing a fake `.env` and `.venv` confirms neither
+      is copied into the runtime; no developer home or real secret files are inspected.
+
+### PLAN-0002-T12: Retain portable Jenkins pipelines for future use
+
+```yaml
+status: todo
+depends_on: [PLAN-0002-T08, PLAN-0002-T10, PLAN-0002-T13]
+agent: implementer
+```
+
+- Keep `.jenkins/build/Jenkinsfile` and `.jenkins/release/Jenkinsfile`. Rewrite them as thin
+  Declarative Pipelines using standard Pipeline steps, without `@Library`, GitVersion or
+  organization-specific agent images and environment variables.
+- The build pipeline runs `make setup`, `make check`, `make build`, `make docker-build` and
+  `make docker-test`, then archives artifacts only after successful gates.
+- The release pipeline validates `TAG_NAME` with `make release-check`, runs the same gates and
+  prepares Python distributions and `make docker-package` assets. It does not create tags,
+  push, publish or create GitHub releases: GitHub Actions remains the OIDC publisher.
+- Add focused tests under `.jenkins/tests/` using JenkinsPipelineUnit with mocked Pipeline
+  steps. Expose `make jenkins-check` through a pinned JVM/Groovy test container and run it in
+  `ci.yml`; tests need no live Jenkins controller or registry access.
+- Document agent prerequisites, required standard plugins, tag-job configuration and the
+  commands in `docs/development/jenkins.md`. Do not provision or activate Jenkins.
+
+**Acceptance criteria**
+
+- [ ] `make jenkins-check` passes tests showing a failed check or mismatched release tag prevents
+      later build/archival stages, and neither pipeline attempts publishing or pushing.
+- [ ] `git grep -nE "@Library|a42-jenkins-general-library|gitversion|FullSemVer|poetry" -- .jenkins`
+      returns no matches.
+- [ ] `actionlint` reports no errors after adding the Jenkins contract-test job to `ci.yml`.
+
+### PLAN-0002-T13: Package and verify Docker images for both supported architectures
+
+```yaml
+status: todo
+depends_on: [PLAN-0002-T06, PLAN-0002-T10]
+agent: implementer
+```
+
+- Add `make docker-package` using Docker Buildx to build the `runtime` target separately for
+  `linux/amd64` and `linux/arm64`, test each image with `make docker-test`, and export one
+  Docker-loadable archive per architecture under `dist/`, with versioned names and tags.
+- Generate a SHA-256 checksum manifest. Use Docker-format archives rather than relying on a
+  multi-platform OCI archive being loadable by every supported Docker installation.
+- Add a blocking `containers` job to `ci.yml`, using SHA-pinned Buildx/QEMU actions when
+  emulation is needed. Build and smoke-test both architectures on pull requests and upload
+  the verified archives/checksums as workflow artifacts.
+- Document Docker/Buildx prerequisites, architecture selection, save/load usage, workspace
+  mounts and Linux-container runtime requirements in `docs/development/containers.md`.
+
+**Acceptance criteria**
+
+- [ ] `make docker-package` succeeds, produces archives for both platforms and verifies their
+      checksums. Both architecture-specific runtime smoke tests pass without networking.
+- [ ] After `docker load -i <archive>` into an isolated Docker daemon without the source tree,
+      `make docker-test IMAGE=<loaded-tag>` passes for each architecture, using emulation where
+      necessary. No Python/package installation on the host or at container startup is needed.
+- [ ] `actionlint` reports no errors in `ci.yml`; both architecture checks are blocking.
 
 ### PLAN-0002-T11: Update contributor and agent documentation for the new toolchain
 
 ```yaml
 status: todo
-depends_on: [PLAN-0002-T02, PLAN-0002-T06, PLAN-0002-T08, PLAN-0002-T09]
+depends_on: [PLAN-0002-T02, PLAN-0002-T06, PLAN-0002-T08, PLAN-0002-T09, PLAN-0002-T10, PLAN-0002-T12, PLAN-0002-T13]
 agent: implementer
 ```
 
 - Update `AGENTS.md` (environment, commands, known baseline issues), the README build and test
   sections, `docs/source/installing.rst` and `docs/source/contributing.rst`.
+- Link the release, container and optional Jenkins guides; distinguish Python-only gates from
+  the opt-in Docker/Jenkins checks and describe both PyPI and TestPyPI.
 
 **Acceptance criteria**
 
@@ -290,8 +414,14 @@ agent: implementer
 
 1. From a clean clone on macOS and on Linux, `make setup && make check` passes.
 2. In GitHub Actions, `ci.yml` is green on the full matrix.
-3. A release candidate tag (for example `v0.4.0rc1`) published to TestPyPI installs with
-   `pip install` and runs `flex-cli --version`.
+3. After a human configures the Trusted Publishers and deliberately triggers a release, a
+   release candidate (for example `v0.4.0rc1`) installs from TestPyPI and passes CLI smoke tests.
+   A final tag publishes identical Python artifacts to TestPyPI and PyPI; failed rehearsal
+   gates prevent production publishing. Use isolated environments and temporary `HOME` values.
+4. `make docker-package` produces verified Docker archives for amd64 and arm64. Load them into
+   an isolated daemon and run the bundled CLIs offline without a checkout or host Python.
+5. `make jenkins-check` verifies the retained pipelines without a controller or credentials.
+   Activating them on a real Jenkins installation is a later human operation.
 
 ## Risks
 
@@ -299,4 +429,12 @@ agent: implementer
 - **New lint rules flag many lines.** Phase rule sets in; ignore inline with a reason rather than
   globally.
 - **Trusted publishing misconfiguration blocks releases.** Rehearse on TestPyPI first.
+- **A final release reaches only TestPyPI if promotion fails.** Report partial publication
+  explicitly; document recovery without rebuilding or substituting artifacts.
+- **Native dependencies or extras may not support both architectures.** Verify both image
+  builds and offline smoke tests; block rather than silently omit a dependency or platform.
+- **"Anywhere" has platform limits.** Guarantee the two documented Linux architectures, with
+  virtualization/emulation where required, not arbitrary hosts or external wrapped tools.
+- **Jenkins can drift before adoption.** Keep the pipelines thin and their offline contract
+  tests blocking; GitHub Actions remains the active publisher.
 - **Contributors without uv.** Document the one-line installation in the README.
