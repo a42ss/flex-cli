@@ -3,7 +3,7 @@ $(shell touch .env)
 include .env
 
 NAME := flex_cli
-COVERAGE_PERCENTAGE := 0
+COVERAGE_PERCENTAGE := 63
 
 SYSTEM_PYTHON = $(shell command -v python3 2> /dev/null)
 
@@ -83,7 +83,7 @@ update: $(VENV) $(POETRY) pyproject.toml
 .PHONY: test
 test: $(VENV) $(POETRY)
 	@echo POETRY: test
-	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov flex_cli --cov flex_framework
+	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov flex_cli --cov flex_framework --cov lcli
 
 uninstall: $(VENV)
 	$(VENV)/bin/pip uninstall -y $(NAME)
@@ -92,7 +92,7 @@ uninstall: $(VENV)
 build: $(VENV) $(POETRY) install
 	@echo POETRY: Build $(VERSION)
 	$(POETRY) version $(VERSION)
-	sed -i 's/__version__\(.*\)/__version__: str = "$(VERSION)"/' src/lcli/__init__.py
+	$(POETRY) run python -c "from pathlib import Path; p=Path('src/lcli/__init__.py'); lines=p.read_text().splitlines(keepends=True); p.write_text(''.join('__version__: str = \"$(VERSION)\"\\n' if line.startswith('__version__') else line for line in lines))"
 	$(POETRY) build
 
 .PHONY: create_version
@@ -137,7 +137,7 @@ dependency:
 	$(POETRY) -m poetry show --no-dev --tree
 
 .PHONY: lint
-lint: $(INSTALL_STAMP)
+lint: $(INSTALL_FLAG)
 	@echo POETRY: Start lint check
 	@echo POETRY: isort
 	$(POETRY) run isort --profile=black --lines-after-imports=2 --check-only ./src --virtual-env=$(VENV)
@@ -152,7 +152,7 @@ lint: $(INSTALL_STAMP)
 	@echo POETRY: Done the lint check
 
 .PHONY: lint_fix
-lint_fix: $(INSTALL_STAMP)
+lint_fix: $(INSTALL_FLAG)
 	@echo POETRY: Start lint fix
 	@echo POETRY: isort
 	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
@@ -167,9 +167,9 @@ lint_fix: $(INSTALL_STAMP)
 	@echo POETRY: Done the lint check
 
 .PHONY: format
-format: $(INSTALL_STAMP)
-	$(VENV)/bin/isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	$(VENV)/bin/black ./src
+format: $(INSTALL_FLAG)
+	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
+	$(POETRY) run black ./src
 
 .PHONY: clean
 clean:

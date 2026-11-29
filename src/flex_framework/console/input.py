@@ -58,11 +58,6 @@ class Input:
             help="Entry point for the console script. Overwrite the name of the executable script.",
         )
         parser.add_argument(
-            "--flush-cache",
-            action="store_true",
-            help="Remove all layers of cache for the application.",
-        )
-        parser.add_argument(
             "--version", action="store_true", help="Show FlexCli version"
         )
         (namespace, processed_arguments) = parser.parse_known_args()

@@ -5,6 +5,7 @@ from pyfiglet import Figlet
 
 from flex_framework.api.conroller import ControllerInterface
 from lcli.app_mode.base import AppModeBase, AppModeException
+from lcli.command.exceptions import CommandFailedError
 from lcli.command.input import ParametersReader
 from lcli.command.subprocess import CommandRunner
 from lcli.config import Command, CommandArgs
@@ -329,6 +330,9 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
                 print("Command: " + command_path + " " + command)
 
             return self._invoke_by_command_object(command_object, command, default)
+        except CommandFailedError as error:
+            print("With errors (exit code " + str(error.returncode) + ")")
+            return default
         except (AppModeException, ToolsException):
             # todo: implement verbose version print(e)
             if command in ["h", "cli_info"]:

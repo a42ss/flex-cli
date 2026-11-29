@@ -14,7 +14,7 @@ from flex_framework.api.handler import HandlerInterface, get_handler
 params = {
     "dirs": {"system_config": "/etc/flex-cli"},
     "configuration": {
-        "locations": ["SYS" "HOME" "CWD"],
+        "locations": ["SYS", "HOME", "CWD"],
         "path_namespaces": ["flex-cli", ".flex-cli"],
     },
     "input": {"flex_add_help": True},

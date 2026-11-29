@@ -45,18 +45,20 @@ This is implemented on top of python cmd package: https://docs.python.org/3/libr
 
 # Getting Started
 
+Python 3.11 or newer is required.
+
 ## Installation process
 
-Install from source
+Install the base package from the repository root:
 
 ```bash
-# Using invoke
-invoke install
-#from project root directory
-./install
-#or 
-python3 -m pip install -r requirements.txt
-python3 -m pip install . --user
+python3 -m pip install .
+```
+
+To include the optional Ansible integration:
+
+```bash
+python3 -m pip install ".[ansible]"
 ```
 
 ## Software dependencies
@@ -69,8 +71,6 @@ This is a Python package available as MIT License and is depending on following 
 * prompt_toolkit
 * pyfiglet
 * blessings
-* tk
-* appJar
 * jsonschema
 
 ## Latest releases
@@ -84,19 +84,14 @@ This is a Python package available as MIT License and is depending on following 
 ## Build
 
 ```bash
-# Using invoke
-invoke build
+make build
 ```
 
 ## Test
 
 ```bash
-# Using invoke
-invoke test
-invoke coverage
-# Using pytest
-py.test
-pytest --cov=src/lcli/ .
+make test
+make lint
 ```
 
 # Use cases
@@ -105,6 +100,10 @@ pytest --cov=src/lcli/ .
 
 # Usage
 
+When `lcli` runs a configured command, its exit status is propagated. In interactive mode, a
+failed command reports its exit code and the prompt remains available.
+
+Shell proxy arguments are passed literally; `$VAR` and backticks are not expanded.
 
 ## Configuration
 
@@ -115,7 +114,7 @@ pytest --cov=src/lcli/ .
 # Contribute
 
 Feel free to contribute to this project and make developer life essayer:
-- by submitting new ideas as a github issue [here](https://github.com/georgebabarus/lcli/issues/new)
+- by submitting new ideas as a github issue [here](https://github.com/a42ss/flex-cli/issues/new)
 - by making pull request with specific bug fixes
 - for new features or architectural change please contact [George Babarus](https://github.com/georgebabarus) to avoid double work on any way.
 
@@ -123,6 +122,7 @@ Feel free to contribute to this project and make developer life essayer:
 
 This project is developed by AI agents from human-approved plans and architecture decisions:
 
+- Set up development dependencies with `make install_all`.
 - [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how specs are written,
   approved and implemented.
 - [AGENTS.md](AGENTS.md): instructions for AI coding agents.

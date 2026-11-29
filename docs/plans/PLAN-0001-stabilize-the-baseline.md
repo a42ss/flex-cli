@@ -1,7 +1,7 @@
 ---
 id: PLAN-0001
 title: Stabilize the baseline
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-29
@@ -81,7 +81,7 @@ Conventions for every task:
 ### PLAN-0001-T01: Repair the format target and make the lint gate pass
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```
@@ -106,7 +106,7 @@ isn't black-formatted, so `make lint` stops before flake8, mypy and bandit run.
 ### PLAN-0001-T02: Make the Ansible integration optional and fix its builder registration
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -141,7 +141,7 @@ twice. As a result `CommandBuilderFactory.create` raises `AttributeError` instea
 ### PLAN-0001-T03: Propagate failures as non-zero exit codes in lcli
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02]
 agent: implementer
 ```
@@ -187,7 +187,7 @@ Changes:
 ### PLAN-0001-T04: Declare Python 3.11 or newer and test it in CI
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -216,7 +216,7 @@ current toolchain (R-02).
 ### PLAN-0001-T05: Use a single source for the package version
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T04]
 agent: implementer
 ```
@@ -238,7 +238,7 @@ updates `pyproject.toml` and `src/lcli/__init__.py` (R-05).
 ### PLAN-0001-T06: Make flex-cli --version print the version and drop the no-op --flush-cache flag
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T05]
 agent: implementer
 ```
@@ -261,7 +261,7 @@ the default handler and starts an interactive bash session (R-06).
 ### PLAN-0001-T07: Build one distribution from pyproject.toml
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02, PLAN-0001-T04]
 agent: implementer
 ```
@@ -305,7 +305,7 @@ point to an old repository name (R-24).
 ### PLAN-0001-T08: Remove dead and shadowed code
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -334,7 +334,7 @@ Several modules are never imported or are duplicated (R-13).
 ### PLAN-0001-T09: Fix latent correctness bugs
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -362,7 +362,7 @@ Three latent bugs (R-12):
 ### PLAN-0001-T10: Harden argument quoting and filesystem operations in the shell layer
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -397,7 +397,7 @@ cache cleanup and symlink creation shell out (R-08).
 ### PLAN-0001-T11: Make the proxy scripts portable to bash 3.2 and argument-safe
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T01]
 agent: implementer
 ```
@@ -431,7 +431,7 @@ runs `bash -c "${CMD} $*"`, which re-splits arguments (R-07).
 ### PLAN-0001-T12: Remove obsolete and misleading tooling files
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T07]
 agent: implementer
 ```
@@ -461,7 +461,7 @@ Several files describe tooling that no longer exists or targets end-of-life Pyth
 ### PLAN-0001-T13: Make CI checks blocking and current
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T04, PLAN-0001-T12]
 agent: implementer
 ```
@@ -493,7 +493,7 @@ v2 action (R-21, R-23).
 ### PLAN-0001-T14: Add smoke tests and a coverage floor
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0001-T02, PLAN-0001-T03, PLAN-0001-T06, PLAN-0001-T07, PLAN-0001-T08, PLAN-0001-T09, PLAN-0001-T10, PLAN-0001-T11]
 agent: implementer
 ```

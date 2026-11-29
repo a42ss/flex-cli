@@ -139,9 +139,12 @@ class App:
     def init_logger(self):
         import logging
 
-        verb = logging.ERROR
-        if self.is_verbose():
+        if self.is_debug_enabled():
+            verb = logging.DEBUG
+        elif self.is_verbose():
             verb = logging.INFO
+        else:
+            verb = logging.ERROR
 
         self.logger = setup_logger(
             "APP", verbosity=verb, file=self.get_log_file(self._log_file)

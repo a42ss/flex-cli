@@ -1,3 +1,4 @@
+import sys
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
@@ -21,7 +22,7 @@ class ApplicationInterface(Generic[T], ABC):
 
     def terminate(self, exception: Exception):
         print("Unhandled exception: " + str(exception))
-        exit(1)
+        sys.exit(1)
 
     def catch_exception(self, bootstrap: ApplicationBootstrap, exception: Exception):
         raise exception

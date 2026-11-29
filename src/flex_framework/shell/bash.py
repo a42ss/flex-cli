@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -173,7 +174,7 @@ class BashEmulatorFlexAware(BashEmulator):
         return full_file_env_vars_dict
 
     def clean_cache_directory(self):
-        os.system("rm -rf " + self.Const.FLEX_BASH_PROXY_DIR)
+        shutil.rmtree(self.Const.FLEX_BASH_PROXY_DIR, ignore_errors=True)
 
     def init_bash_proxy_commands(self):
         self.clean_cache_directory()
@@ -191,33 +192,27 @@ class BashEmulatorFlexAware(BashEmulator):
             if type(bash_proxy_meta) == dict and bash_proxy_command in bash_proxy_meta:
                 bash_proxy_command_safe = bash_proxy_command.replace("-", "_")
                 if "container" in bash_proxy_meta[bash_proxy_command]:
-                    self.env[
-                        "FLEX_CONTAINER_" + bash_proxy_command_safe.upper()
-                    ] = bash_proxy_meta[bash_proxy_command]["container"]
+                    self.env["FLEX_CONTAINER_" + bash_proxy_command_safe.upper()] = (
+                        bash_proxy_meta[bash_proxy_command]["container"]
+                    )
                     self.env[
                         "FLEX_CONTAINER_EXECUTABLE_" + bash_proxy_command_safe.upper()
                     ] = bash_proxy_meta[bash_proxy_command]["executable"]
-                    self.execute(
-                        "ln -s "
-                        + os.path.join(os.path.dirname(__file__), "bash_proxy_symlink")
-                        + " "
-                        + os.path.join(
+                    os.symlink(
+                        os.path.join(os.path.dirname(__file__), "bash_proxy_symlink"),
+                        os.path.join(
                             self.Const.FLEX_BASH_PROXY_DIR, bash_proxy_command
                         ),
-                        append_arguments=False,
                     )
                 if "alias" in bash_proxy_meta[bash_proxy_command]:
-                    self.env[
-                        "FLEX_ALIAS_" + bash_proxy_command_safe.upper()
-                    ] = bash_proxy_meta[bash_proxy_command]["alias"]
-                    self.execute(
-                        "ln -s "
-                        + os.path.join(os.path.dirname(__file__), "bash_alias_symlink")
-                        + " "
-                        + os.path.join(
+                    self.env["FLEX_ALIAS_" + bash_proxy_command_safe.upper()] = (
+                        bash_proxy_meta[bash_proxy_command]["alias"]
+                    )
+                    os.symlink(
+                        os.path.join(os.path.dirname(__file__), "bash_alias_symlink"),
+                        os.path.join(
                             self.Const.FLEX_BASH_PROXY_DIR, bash_proxy_command
                         ),
-                        append_arguments=False,
                     )
 
     def save_env_to_local_cache_file(self):

@@ -79,7 +79,7 @@ class ApplicationBootstrap:
 
     def terminate(self, exception: Exception):
         print("Unhandled exception: " + str(exception))
-        exit(1)
+        sys.exit(1)
 
     def process_arguments(self, arguments: dict):
         arguments["dirs"]["user_home"] = os.path.expanduser("~")

@@ -11,11 +11,11 @@ How you can contribute
 Set up your environment
 -----------------------
 
-#. Install dependencies
+#. Install development dependencies
 
    .. code:: console
 
-       $ pip install -e '.[dev]'
+       $ make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
 
 
 Making changes
@@ -25,11 +25,9 @@ Test your changes
 
 .. code:: console
 
-    $ invoke test
-
-This script will do the following:
-
-#. Run unit tests
+    $ make test
+    $ make lint
+    $ make build
 
 
 Reporting bugs

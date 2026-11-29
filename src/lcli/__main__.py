@@ -1,17 +1,17 @@
 import os
 import sys
-import traceback
 from typing import Optional
 
 from . import EXECUTABLE_NAME
 
 
-def main(init_params: Optional[dict] = None):
+def main(init_params: Optional[dict] = None) -> int:
     cwd = process_working_directory()
     if init_params is None:
         init_params = {}
     try:
         from lcli.app import App
+        from lcli.command.exceptions import CommandFailedError
 
         project_root_path = os.path.realpath(os.path.dirname(__file__))
         app = App(
@@ -21,25 +21,37 @@ def main(init_params: Optional[dict] = None):
             cwd=cwd,
         )
         app.logger.info("start")
-        app.run()
+        try:
+            app.run()
+        except CommandFailedError as error:
+            return error.returncode
         app.logger.info("end")
+        return 0
     except ModuleNotFoundError as error:
-        print("\n")
-        print("Module dependencies are not met: " + str(error))
-        print(
-            "Please install all requirements defined in requirements.txt of "
-            + EXECUTABLE_NAME
-            + " before running the application."
-        )
-        print("\n")
+        print("Module dependencies are not met: " + str(error), file=sys.stderr)
+        print("Missing module: " + str(error.name), file=sys.stderr)
+        if error.name == "ansible" or (
+            error.name and error.name.startswith("ansible.")
+        ):
+            print(
+                'Install the optional dependency with: pip install "flex-cli[ansible]"',
+                file=sys.stderr,
+            )
+        else:
+            print(
+                "Please install all requirements defined in requirements.txt of "
+                + EXECUTABLE_NAME
+                + " before running the application.",
+                file=sys.stderr,
+            )
+        return 1
 
-    except Exception as error:
-        print("Unexpected error: " + str(error))
-        print(traceback.format_exc())
     except KeyboardInterrupt:
-        print("\n")
-        print("Execution stopped by keyboard interrupt signal.")
-        print("\n")
+        print("Execution stopped by keyboard interrupt signal.", file=sys.stderr)
+        return 130
+    except Exception as error:
+        print("Unexpected error: " + str(error), file=sys.stderr)
+        return 1
 
 
 def process_working_directory():
@@ -65,4 +77,4 @@ def process_working_directory():
 
 
 if __name__ == "__main__":
-    main({})
+    sys.exit(main({}))
