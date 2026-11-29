@@ -4,7 +4,7 @@ title: Spec-driven, agent-implemented development
 status: proposed
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 supersedes: []
 ---
 
@@ -42,11 +42,12 @@ weak safety net (12% coverage, red lint gate), so verification has to be explici
    in VS Code, Copilot CLI, or any agent that reads `AGENTS.md`. Agents follow `AGENTS.md`, the
    custom agents in `.github/agents/` (planner, implementer, reviewer) and the skills in
    `.github/skills/`. Nothing dispatches work to agents automatically from GitHub.
-4. **Delivery.** One branch per plan (`plan/<plan-id>`), one commit per task
-   (`<TASK-ID>: <title>`). A human reviews and merges every pull request. There is no
+4. **Delivery.** One branch per plan (`plan/<plan-id>`), with one or more focused commits per
+   task (`<TASK-ID>: <title>`). A human reviews and merges every pull request. There is no
    auto-merge.
-5. **Quality gates.** `make test`, `make lint` and `make specs-check` run locally and in CI.
-   Every task must meet the Definition of Done in `AGENTS.md`.
+5. **Quality gates.** `make test` must pass after each implementation commit. `make test`,
+   `make lint` and `make specs-check` run locally and in CI, and all required gates must pass
+   before marking a task done. Every task must meet the Definition of Done in `AGENTS.md`.
 6. **Escalation instead of guessing.** When a spec is ambiguous, wrong or conflicts with the
    code, the agent sets the task to `blocked` with a reason and stops. A human amends the spec
    and re-approves it.

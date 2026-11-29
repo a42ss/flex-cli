@@ -14,7 +14,9 @@ depends_on: []
 <!--
 Guide: docs/development/ai-workflow.md
 - Write for an implementer whose only context is this file, the linked ADRs and the code.
-- Keep tasks small: one task is one focused commit (roughly under 400 changed lines).
+- Keep tasks small: one responsibility per task (roughly under 400 changed lines).
+- Tasks may use multiple focused commits; tests must pass after each implementation commit.
+- All required gates must pass before marking a task done.
 - Make every acceptance criterion observable: a command and its expected result.
 - When the plan is complete, set `status: review`. An approver then seals it with
   `make specs-approve ID={{id}} BY=<github-handle>`.

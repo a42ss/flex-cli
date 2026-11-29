@@ -49,6 +49,9 @@ when the branch is merged. Pick the task only after switching.
   `.github/instructions/*.instructions.md`.
 - Where practical, write the test first and watch it fail, then make it pass.
 - Don't touch plan or ADR content or unrelated files.
+- If the task needs intermediate implementation commits, keep its status `in-progress` and
+  use `<TASK-ID>: <task title>` for each. Run `make test` after each commit and require it to
+  pass before continuing.
 
 ## 6. Verify
 
@@ -62,7 +65,8 @@ when the branch is merged. Pick the task only after switching.
 1. `make specs-task ID=<TASK-ID> STATUS=done`
 2. Commit the code and the plan file together:
    `git add -A && git commit -m "<TASK-ID>: <task title>" -m "<what changed, why, how it was verified>"`
-3. Report: the task, the files changed, the evidence for each acceptance criterion, gate results,
+3. Run `make test` after the final implementation commit and require it to pass.
+4. Report: the task, the files changed, the evidence for each acceptance criterion, gate results,
    and follow-ups or risks for the human.
 
 ## When blocked

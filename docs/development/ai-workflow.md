@@ -11,7 +11,7 @@ merge. The rationale is in
 | --- | --- | --- |
 | Architect / approver | Humans listed in `docs/specs.config.yaml` | Decide (ADRs), curate plans, approve, review and merge pull requests |
 | `planner` agent | `.github/agents/planner.agent.md` | Drafts plans and ADRs, critiques specs. Never writes code, never approves |
-| `implementer` agent | `.github/agents/implementer.agent.md` | Implements the next ready task of an approved plan, with tests, one commit per task |
+| `implementer` agent | `.github/agents/implementer.agent.md` | Implements the next ready task of an approved plan, with tests and focused commits |
 | `reviewer` agent | `.github/agents/reviewer.agent.md` | Read-only review of a task's commits against its acceptance criteria and the ADRs |
 | `specctl` and CI | `tools/specctl`, `.github/workflows/ci.yml` | Enforce spec structure, approval seals, dependency order and the quality gates |
 
@@ -22,7 +22,7 @@ flowchart LR
   idea([Idea, issue or finding]) --> draft[Draft plan or ADR<br/>you or the planner]
   draft --> review[status: review / proposed<br/>review-spec critique]
   review -->|make specs-approve| approved[(Approved and sealed)]
-  approved -->|make specs-next| impl[implementer:<br/>one task, one commit<br/>on plan/plan-id]
+  approved -->|make specs-next| impl[implementer:<br/>one task at a time<br/>on plan/plan-id]
   impl --> rev[reviewer agent and you]
   rev -->|changes needed| impl
   rev -->|push and pull request| ci[CI: Checks and Tests]
@@ -128,8 +128,10 @@ when superseded.
 
 ### Writing specs agents implement well
 
-- One task is one focused commit, roughly under 400 changed lines. Name the files and functions to
-  touch.
+- Keep each task focused on one responsibility, roughly under 400 changed lines. Name the files
+  and functions to touch.
+- Use one or more focused commits per task. `make test` must pass after each implementation
+  commit; all required gates must pass before marking the task done.
 - Acceptance criteria are checks, not wishes: "`make test` passes and
   `python -m flex_cli --version` prints `flex-cli 0.4.0`".
 - Put decisions in ADRs and reference them. Don't leave design choices to the implementer.

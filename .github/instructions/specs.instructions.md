@@ -33,8 +33,8 @@ edit and leave zero errors.
   approved) and prerequisite plans in `depends_on:`.
 - Tasks use the heading `### PLAN-NNNN-TNN: <imperative title>`, followed immediately by a
   ```` ```yaml ```` block with `status: todo`, `depends_on: [...]` and `agent: implementer`.
-- Keep each task to one focused commit (roughly under 400 changed lines). Name the files or
-  modules to change and leave no design decisions open.
+- Keep each task focused on one responsibility (roughly under 400 changed lines), with one or
+  more focused commits. Name the files or modules to change and leave no design decisions open.
 - Every task ends with a `**Acceptance criteria**` list. Each item must be observable: a command
   and its expected result, or a test that must exist and pass.
 - Before setting `status: review`, remove all placeholders (`TBD`, `TODO:`, `FIXME`, `???`,

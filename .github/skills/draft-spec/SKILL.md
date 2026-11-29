@@ -19,10 +19,10 @@ Drafts are proposals for the human architect. You never approve them.
 4. **Fill every section** and replace every `TBD`:
    - Plan: Context (why now, with evidence), Goals (measurable), Non-goals, Approach (design,
      constraints, ADRs listed in `adrs:`), Tasks, Validation, Risks.
-   - Task: one focused commit (roughly under 400 changed lines), an imperative title, explicit
-     `depends_on`, the files or modules to change, implementation hints, and observable
-     acceptance criteria (a command and its expected result, or a test that must exist).
-     Include regression tests for bugs.
+   - Task: one responsibility (roughly under 400 changed lines), one or more focused commits,
+     an imperative title, explicit `depends_on`, the files or modules to change, implementation
+     hints, and observable acceptance criteria (a command and its expected result, or a test
+     that must exist). Include regression tests for bugs.
    - ADR: one decision written as enforceable rules, its consequences, and the alternatives with
      the reasons they were rejected.
 5. **Validate** with `make specs-check` until it reports zero errors.

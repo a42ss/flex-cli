@@ -14,7 +14,7 @@ task correctly, and the human can approve the spec with confidence.
 2. Check, citing line numbers:
    - The problem and goals are clear and measurable, and the non-goals bound the scope.
    - Claims about the current code are true. Verify them in the code.
-   - Each task has one responsibility, fits in one focused commit, lists complete `depends_on`,
+   - Each task has one responsibility, is small enough to review, lists complete `depends_on`,
      names the files or modules to change, and leaves no design decision to the implementer.
    - Acceptance criteria are observable and verifiable by a command, cover error paths and
      regressions, and require tests.
