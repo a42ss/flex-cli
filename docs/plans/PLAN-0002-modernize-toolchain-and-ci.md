@@ -123,9 +123,10 @@ agent: implementer
 ### PLAN-0002-T14: Repair existing quality-gate failures
 
 ```yaml
-status: todo
+status: blocked
 depends_on: [PLAN-0002-T01]
 agent: implementer
+blocked_reason: "The approved Black and isort checks conflict: isort with --lines-after-imports=2 requires blank lines Black removes in the same files, so they cannot both pass as specified. Align the formatter settings in the plan before resuming."
 ```
 
 - Bring the current Black formatting gate to green for the 15 files reported by
