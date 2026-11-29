@@ -1,4 +1,4 @@
-import subprocess
+import subprocess  # nosec B404 # Configured commands use argument lists.
 
 from lcli.command.exceptions import RequiredParameterException
 from lcli.config import CommandArgsParams, Config, ConfigException
@@ -54,7 +54,7 @@ class ParametersReader:
                         and not param_object.choices_cmd.is_empty()
                     ):
                         choices_cmd = param_object.choices_cmd
-                        stdout = subprocess.check_output(  # noqa: S603 -- Configured completion commands are intentional.
+                        stdout = subprocess.check_output(  # noqa: S603 -- Intentional configured command.  # nosec B603 # Runs configured completion argv without a shell.
                             choices_cmd.command.split()
                         )
                         out = stdout.decode()

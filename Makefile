@@ -34,18 +34,18 @@ test: setup
 lint: setup
 	uv run ruff check src tools
 	uv run ruff format --check src tools
-	uv run mypy src --ignore-missing-imports
-	uv run bandit -r src -c pyproject.toml
+	uv run mypy
+	uv run bandit -r src tools -c pyproject.toml
 
 format: setup
 	uv run ruff check --select I --fix src tools
 	uv run ruff format src tools
 
 typecheck: setup
-	uv run mypy src --ignore-missing-imports
+	uv run mypy
 
 security: setup
-	uv run bandit -r src -c pyproject.toml
+	uv run bandit -r src tools -c pyproject.toml
 
 check: test lint specs-check
 

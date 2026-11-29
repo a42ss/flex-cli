@@ -1,4 +1,5 @@
 import os
+import subprocess  # nosec B404 # Used for fixed screen-clear argv.
 from cmd import Cmd
 
 from pyfiglet import Figlet
@@ -112,10 +113,11 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
         self.prompt += command_state
         self.prompt += "\n> "
 
-    def do_clear_screen(self, command=""):
+    def do_clear_screen(self, command: str = "") -> None:
         """Clear the screen and move the cursor to the top"""
-        os.system(  # noqa: S605 -- The command is a fixed platform-specific screen clear.
-            "cls" if os.name == "nt" else "clear"
+        subprocess.run(  # noqa: S603, S607 -- Fixed platform utility.  # nosec B603 # Invokes only the platform screen-clear command.
+            ["cmd", "/c", "cls"] if os.name == "nt" else ["clear"],
+            check=False,
         )
         self.stdout.write(str(self.intro) + "\n")
 

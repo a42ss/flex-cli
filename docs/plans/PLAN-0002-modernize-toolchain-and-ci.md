@@ -303,7 +303,7 @@ agent: implementer
 ### PLAN-0002-T04: Enforce security and type checks without global skips
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T03]
 agent: implementer
 ```

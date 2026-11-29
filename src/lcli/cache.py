@@ -2,7 +2,7 @@ import datetime
 import errno
 import hashlib
 import os
-import shelve
+import shelve  # nosec B403 # The user-local cache stores safe-loaded configuration data.
 
 from lcli.exceptions import LcliException
 
@@ -36,7 +36,7 @@ class Cache:
         self.cache_path = os.path.join(cache_directory, self.cache_key)
 
     def save(self, data):
-        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded project configuration.
+        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded config.  # nosec B301 # User-local cache data is generated from safe-loaded configuration.
             self.cache_path
         ) as cache:
             cache[self.cache_key] = {
@@ -58,7 +58,7 @@ class Cache:
 
     def get(self):
         result = None
-        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded project configuration.
+        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded config.  # nosec B301 # User-local cache data is generated from safe-loaded configuration.
             self.cache_path
         ) as cache:
             if self.cache_key in cache:

@@ -2,7 +2,7 @@ import glob
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404 # Shell helpers use fixed argv commands.
 import sys
 
 import pinject
@@ -141,18 +141,25 @@ class BashEmulatorFlexAware(BashEmulator):
             os.path.join(os.getcwd(), "bin", "stack"),
         ]
 
-    def read_environment_variables(self, file: str):
+    def read_environment_variables(self, file: str) -> dict[str, str]:
         if not os.path.isfile(file):
             return {}
-        full_env_vars = subprocess.check_output(
-            'env -i bash --noprofile --norc -c "set -o allexport; source '
-            + file
-            + '; set +o allexport; printenv"',
-            shell=True,
+        full_env_vars = subprocess.check_output(  # noqa: S603, S607 -- Fixed Bash argv.  # nosec B603 # File path is a quoted positional argument.
+            [
+                "/usr/bin/env",
+                "-i",
+                "bash",
+                "--noprofile",
+                "--norc",
+                "-c",
+                'set -o allexport; source "$1"; set +o allexport; printenv',
+                "bash",
+                file,
+            ],
             env=self.env,
         ).decode("utf-8")
-        empty_env_vars = subprocess.check_output(
-            '/usr/bin/env bash -c "env"', shell=True, env=self.env
+        empty_env_vars = subprocess.check_output(  # noqa: S603, S607 -- Fixed Bash argv.  # nosec B603 # Runs a constant environment command.
+            ["/usr/bin/env", "bash", "-c", "env"], env=self.env
         ).decode("utf-8")
 
         original_env_vars_dict = {}

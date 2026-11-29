@@ -2,19 +2,19 @@ from pathlib import Path
 
 import pytest
 
-from tools.specctl.model import PLAN
+from tools.specctl.model import PLAN, Issue
 from tools.specctl.parser import parse_document
 from tools.specctl.rules import validate_repo
 from tools.specctl.seal import compute_digest
 
-from .helpers import plan_text, task_block
+from .helpers import SpecRepo, plan_text, task_block
 
 
-def _errors(issues):
+def _errors(issues: list[Issue]) -> list[str]:
     return [issue.message for issue in issues if issue.is_error]
 
 
-def _warnings(issues):
+def _warnings(issues: list[Issue]) -> list[str]:
     return [issue.message for issue in issues if not issue.is_error]
 
 
@@ -24,7 +24,7 @@ def _digest(text: str) -> str:
     )
 
 
-def test_parses_tasks_metadata_and_acceptance_criteria(spec_repo):
+def test_parses_tasks_metadata_and_acceptance_criteria(spec_repo: SpecRepo) -> None:
     spec_repo.write_plan(plan_text())
     repo = spec_repo.load()
 
@@ -35,7 +35,7 @@ def test_parses_tasks_metadata_and_acceptance_criteria(spec_repo):
     assert validate_repo(repo) == []
 
 
-def test_headings_inside_code_fences_are_ignored(spec_repo):
+def test_headings_inside_code_fences_are_ignored(spec_repo: SpecRepo) -> None:
     fenced_example = "```markdown\n## Tasks\n### PLAN-0001-T99: not a task\n```\n"
     spec_repo.write_plan(
         plan_text(tasks=[task_block("PLAN-0001-T01") + "\n" + fenced_example])
@@ -46,7 +46,9 @@ def test_headings_inside_code_fences_are_ignored(spec_repo):
     assert [section.title for section in plan.sections].count("Tasks") == 1
 
 
-def test_placeholders_are_warnings_in_drafts_and_errors_from_review_on(spec_repo):
+def test_placeholders_are_warnings_in_drafts_and_errors_from_review_on(
+    spec_repo: SpecRepo,
+) -> None:
     draft = plan_text(status="draft").replace("Widgets are slow.", "TBD")
     path = spec_repo.write_plan(draft)
     issues = validate_repo(spec_repo.load())
@@ -59,7 +61,7 @@ def test_placeholders_are_warnings_in_drafts_and_errors_from_review_on(spec_repo
     )
 
 
-def test_reports_broken_references_and_task_metadata(spec_repo):
+def test_reports_broken_references_and_task_metadata(spec_repo: SpecRepo) -> None:
     tasks = [
         task_block("PLAN-0001-T01", agent="ghost"),
         task_block("PLAN-0001-T02", depends_on=["PLAN-0001-T09"], criteria=()),
@@ -80,7 +82,7 @@ def test_reports_broken_references_and_task_metadata(spec_repo):
     assert any("plan is not approved but" in message for message in _warnings(issues))
 
 
-def test_detects_task_dependency_cycles(spec_repo):
+def test_detects_task_dependency_cycles(spec_repo: SpecRepo) -> None:
     tasks = [
         task_block("PLAN-0001-T01", depends_on=["PLAN-0001-T02"]),
         task_block("PLAN-0001-T02", depends_on=["PLAN-0001-T01"]),
@@ -92,7 +94,7 @@ def test_detects_task_dependency_cycles(spec_repo):
     )
 
 
-def test_detects_cycles_through_plan_dependencies(spec_repo):
+def test_detects_cycles_through_plan_dependencies(spec_repo: SpecRepo) -> None:
     tasks = [task_block("PLAN-0001-T01", depends_on=["PLAN-0002-T01"])]
     spec_repo.write_plan(plan_text(tasks=tasks))
     spec_repo.write_plan(
@@ -106,7 +108,7 @@ def test_detects_cycles_through_plan_dependencies(spec_repo):
 
 
 @pytest.mark.parametrize("where", ["front matter", "task metadata"])
-def test_duplicate_yaml_keys_are_errors(spec_repo, where):
+def test_duplicate_yaml_keys_are_errors(spec_repo: SpecRepo, where: str) -> None:
     text = plan_text()
     if where == "front matter":
         text = text.replace("owner: alice\n", "owner: alice\nowner: bob\n", 1)
@@ -117,7 +119,7 @@ def test_duplicate_yaml_keys_are_errors(spec_repo, where):
     assert any("duplicate key" in m for m in _errors(validate_repo(spec_repo.load())))
 
 
-def test_started_tasks_need_finished_dependencies(spec_repo):
+def test_started_tasks_need_finished_dependencies(spec_repo: SpecRepo) -> None:
     tasks = [
         task_block("PLAN-0001-T01"),
         task_block("PLAN-0001-T02", status="done", depends_on=["PLAN-0001-T01"]),
@@ -130,7 +132,7 @@ def test_started_tasks_need_finished_dependencies(spec_repo):
     )
 
 
-def test_digest_ignores_mutable_fields():
+def test_digest_ignores_mutable_fields() -> None:
     base = plan_text()
     progressed = (
         base.replace("status: review", "status: approved")
@@ -153,7 +155,7 @@ def test_digest_ignores_mutable_fields():
         ("Cache widget lookups.", "Cache widget lookups.  "),
     ],
 )
-def test_digest_changes_when_sealed_content_changes(old, new):
+def test_digest_changes_when_sealed_content_changes(old: str, new: str) -> None:
     base = plan_text()
     assert old in base
 

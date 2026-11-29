@@ -1,5 +1,5 @@
 import os
-import subprocess
+import subprocess  # nosec B404 # Process execution below uses an explicit argument list.
 import sys
 
 
@@ -28,7 +28,7 @@ class StandaloneExecutable:
         if flex_cli_debug is not None:
             print(arguments)
 
-        subprocess_execution = subprocess.run(  # noqa: S603 -- Executable is an explicit environment override.
+        subprocess_execution = subprocess.run(  # noqa: S603 -- Explicit user executable override.  # nosec B603 # Executable is an explicit user environment override.
             arguments
         )
 

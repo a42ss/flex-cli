@@ -92,3 +92,18 @@ def test_init_bash_proxy_commands_creates_symlinks_without_subprocess(
         alias_link.resolve(),
         Path(__file__).parents[2] / "flex_framework" / "shell" / "bash_alias_symlink",
     )
+
+
+def test_read_environment_variables_handles_shell_characters_in_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FLEX_TEST_VALUE", raising=False)
+    emulator = BashEmulatorFlexAware(Environment())
+    env_file = tmp_path / "environment file;touch injected"
+    env_file.write_text("FLEX_TEST_VALUE=from-file\n", encoding="utf-8")
+
+    values = emulator.read_environment_variables(str(env_file))
+
+    assert values["FLEX_TEST_VALUE"] == "from-file"
+    assert not (tmp_path / "injected").exists()

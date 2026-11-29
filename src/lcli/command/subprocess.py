@@ -1,6 +1,6 @@
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 # The configured command runner executes commands.
 from string import Template
 
 import pinject
@@ -58,7 +58,7 @@ class CommandRunner:
 
             if self._command.type == "bash-script":
                 script = self._command.args.get("script")
-                process = subprocess.Popen(  # noqa: S602 -- Configured bash scripts require a shell.
+                process = subprocess.Popen(  # noqa: S602 -- Configured scripts require shell syntax.  # nosec B602 # Bash-script commands intentionally execute shell code.
                     script, shell=True, cwd=cwd, env=os.environ
                 )
                 process.communicate()
@@ -70,7 +70,7 @@ class CommandRunner:
                 output_type = "list"
 
             if output_type is None or output_type == "implicit":
-                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
+                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.  # nosec B602 # YAML commands intentionally support shell syntax.
                     command, shell=True, cwd=cwd, env=os.environ
                 )
                 process.communicate()
@@ -79,7 +79,7 @@ class CommandRunner:
                 return
 
             if output_type == "list":
-                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
+                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.  # nosec B602 # YAML commands intentionally support shell syntax.
                     command,
                     shell=True,
                     env=os.environ,
@@ -98,7 +98,7 @@ class CommandRunner:
                 return list_parts
 
             if output_type == "json":
-                p = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
+                p = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.  # nosec B602 # YAML commands intentionally support shell syntax.
                     command,
                     shell=True,
                     env=os.environ,
