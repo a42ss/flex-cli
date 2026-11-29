@@ -56,7 +56,7 @@ task and report it.
 ### PLAN-0003-T01: Add shared test fixtures and markers
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```
