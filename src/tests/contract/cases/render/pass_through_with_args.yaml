@@ -1,0 +1,32 @@
+# The value of --args is appended to the command, after the answers (F-24); C-12
+# leaves --args unchanged.
+features: [F-24]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              version:
+                type: input
+                name: --version
+                message: "Version: "
+                output_format: "$name $value"
+command: deploy release
+answers:
+  version: "1.2"
+extra_args: ["--args", "now --tag stable"]
+expect:
+  command: " ./deploy release --version 1.2 now --tag stable"
+  cwd: .
+  prompts: [version]

@@ -281,6 +281,16 @@ of a Python callable. The optional `resolve` maps command paths, as typed after 
 tree path of the command that they reach, or `null`. In `adapters/legacy.py`, `build_app()` builds
 lcli's `App` in-process from such files and restores the global state that lcli changes.
 
+Render cases (`cases/render/`, run by `test_rendering.py`, whose docstring describes the format)
+give `config`, the project's command file, the `command` path, the `answers` to the parameters
+that are prompted for, `cli_values` given as `--<name> <value>`, and `extra_args` such as
+`["-", "now"]`. They expect the `command` string passed to `/bin/sh -c`, its `cwd` relative to
+`work/`, and the parameters that were prompted for (`prompts`). In `adapters/legacy.py`,
+`render()` runs the command through Fire in-process: the prompts answer from the case, and
+`subprocess.Popen` records the call instead of starting a process. `test_command_line.py` runs
+the real `lcli` with fake executables, on a pseudo-terminal when a test answers a prompt or
+interrupts a command.
+
 ### Pseudo-terminal sessions
 
 The `pty_session` fixture starts a program on a pseudo-terminal, for interactive mode. The program

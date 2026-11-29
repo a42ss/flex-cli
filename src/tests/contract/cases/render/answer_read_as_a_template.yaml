@@ -1,0 +1,38 @@
+# After the answers are appended, the whole command string is a template, so $name in
+# an answer is replaced by the variable of the wrapper (F-13, F-14, R-32). Changes with
+# C-07: parameter values are inserted shell-quoted and are never read as templates.
+features: [F-13, F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        commit:
+          type: cli
+          description: Commit the release notes
+          args:
+            command: ./deploy commit
+            params:
+              message:
+                type: input
+                name: -m
+                message: "Commit message: "
+                output_format: "$name $value"
+  commands_defaults:
+    deploy:
+      environment: staging
+command: deploy commit
+answers:
+  message: Release $environment
+expect:
+  command: " ./deploy commit -m Release staging"
+  cwd: .
+  prompts: [message]
+expect_after:
+  C-07:
+    command: " ./deploy commit -m 'Release $environment'"

@@ -1,0 +1,52 @@
+# Answers are appended to the command in the declaration order of the parameters, a
+# space before each, formatted by the parameter's output_format, in which $name is the
+# name of the parameter and $value the answer: here without quotes, with quotes around
+# $value, and the value alone (F-14).
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              version:
+                type: input
+                name: --version
+                message: "Version: "
+                output_format: "$name $value"
+              notes:
+                type: input
+                name: --notes
+                message: "Release notes: "
+                output_format: '$name="$value"'
+              target:
+                type: list
+                name: ""
+                message: "Target: "
+                output_format: "$value"
+                choices:
+                  - name: production
+                    value: production
+                  - name: staging
+                    value: staging
+command: deploy release
+answers:
+  version: "1.2"
+  notes: Fixed the build
+  target: production
+expect:
+  # Changes with C-07, which inserts the answers shell-quoted: ADR-0009 doesn't say
+  # what becomes of the quotes around $value.
+  command: ' ./deploy release --version 1.2 --notes="Fixed the build" production'
+  cwd: .
+  prompts: [version, notes, target]

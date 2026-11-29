@@ -1,0 +1,46 @@
+# A parameter named -x can be given on the command line as --x <value> (F-25): here
+# -message as --message. The value replaces the answer, formatted by the parameter's
+# output_format, but lcli prompts for the parameter anyway, before it applies the
+# value (R-30). Changes with C-08: a value given on the command line isn't prompted
+# for. The command string ends with a space because lcli appends such a value without
+# one.
+features: [F-14, F-25]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        commit:
+          type: cli
+          description: Commit the release notes
+          args:
+            command: "./deploy commit "
+            params:
+              message:
+                type: input
+                name: -message
+                message: "Commit message: "
+                output_format: "$name $value"
+              version:
+                type: input
+                name: --version
+                message: "Version: "
+                output_format: "$name $value"
+command: deploy commit
+cli_values:
+  message: fixed
+answers:
+  message: typed at the prompt
+  version: "1.2"
+expect:
+  command: " ./deploy commit -message fixed --version 1.2"
+  cwd: .
+  prompts: [message, version]
+expect_after:
+  C-08:
+    prompts: [version]

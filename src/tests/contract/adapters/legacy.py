@@ -7,17 +7,20 @@ together with the cases that need them.
 """
 
 import contextlib
+import functools
 import importlib
 import inspect
 import io
 import logging
 import os
+import shlex
+import subprocess
 import sys
 import warnings
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import Any, TypedDict
+from typing import Any, NoReturn, TypedDict
 
 import pytest
 from blessings import Terminal
@@ -27,6 +30,8 @@ from lcli.__main__ import process_working_directory
 from lcli.app import App
 from lcli.app_mode import interactive
 from lcli.app_mode.fire import Fire
+from lcli.command import input as command_input
+from lcli.command import subprocess as command_subprocess
 from lcli.command.builders import CommandBuilderFactory
 from lcli.command.subprocess import CommandRunner
 from lcli.command.wrappers import ManualWrapper
@@ -278,6 +283,182 @@ def _location(commands: CommandCollection, target: Command) -> tuple[str, ...]:
                 inner = _location(command.commands, target)
                 return inner if key == "groups" else (key, *inner)
     raise LookupError(f"{target.name} isn't in the command tree.")
+
+
+# ----------------------------------------------------------------------------------
+# Rendering (PLAN-0004-T04): the golden cases of cases/render/ (test_rendering.py).
+# ----------------------------------------------------------------------------------
+
+
+# A deprecation warning that Fire 0.7 triggers on Python 3.14 and newer when it calls a
+# command.
+FIRE_CALL_WARNINGS = r"'asyncio\.iscoroutinefunction' is deprecated"
+
+
+class Rendering(TypedDict):
+    """What a configured command runs: the results that render cases compare."""
+
+    # The string that the command passes to /bin/sh -c; None when it runs nothing.
+    command: str | None
+    # The working directory of /bin/sh, relative to work/ ("." for work/ itself);
+    # None when the command runs nothing.
+    cwd: str | None
+    # The parameters that the command prompted for, by key, in order.
+    prompts: list[str]
+
+
+def render(workspace: Workspace, case: Mapping[str, Any]) -> Rendering:
+    """Run the configured command of a render case, and return what it would run.
+
+    The command line is ``lcli <command> [--<name> <value>]... [<extra_args>]``: the
+    path ``case["command"]``, an option for each item of ``case["cli_values"]``, and
+    the words of ``case["extra_args"]``. The App is built in-process from
+    ``case["config"]``, the project's commands.yml, and runs as lcli's main() runs
+    it, through Fire. subprocess.Popen records the call of the command's
+    CommandRunner instead of starting a process. ParametersReader.read() takes the
+    values of config parameters from the configuration as usual, but its prompts
+    (AskQuestions) answer from ``case["answers"]``, parameter keys mapped to answers.
+    Raises ValueError for a case that scripts the run wrongly, such as a path that
+    doesn't reach a configured command, or a prompt without an answer.
+    """
+    arguments = _command_line(case)
+    answers = _texts_of(case, "answers")
+    config = case.get("config")
+    if not isinstance(config, str):
+        raise ValueError("'config' must be the text of the project's commands.yml.")
+    rendering: Rendering = {"command": None, "cwd": None, "prompts": []}
+    runners: list[CommandRunner] = []
+    processes: list[tuple[object, dict[str, Any]]] = []
+    output = io.StringIO()
+    exit_code: object = None
+    run_command = CommandRunner.__call__
+
+    @functools.wraps(run_command)
+    def run(runner: CommandRunner, **values: Any) -> Any:
+        runners.append(runner)
+        return run_command(runner, **values)
+
+    def prompts(questions: Mapping[str, Any]) -> _ScriptedPrompts:
+        return _ScriptedPrompts(questions, rendering["prompts"], answers)
+
+    def popen(args: object, **options: Any) -> _FinishedProcess:
+        processes.append((args, options))
+        return _FinishedProcess()
+
+    def choices(args: object, **options: Any) -> NoReturn:
+        # ParametersReader.read() runs the choices_cmd of list and autocomplete
+        # parameters before it prompts.
+        raise ValueError(f"A render case can't run the choices_cmd {args!r}.")
+
+    with (
+        build_app(workspace, *arguments, project={"commands.yml": config}) as app,
+        pytest.MonkeyPatch.context() as patch,
+    ):
+        patch.setattr(CommandRunner, "__call__", run)
+        patch.setattr(command_input, "AskQuestions", prompts)
+        patch.setattr(
+            command_input, "subprocess", SimpleNamespace(check_output=choices)
+        )
+        patch.setattr(
+            command_subprocess,
+            "subprocess",
+            SimpleNamespace(
+                Popen=popen, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL
+            ),
+        )
+        with (
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+            warnings.catch_warnings(),
+        ):
+            warnings.filterwarnings("ignore", FIRE_CALL_WARNINGS, DeprecationWarning)
+            try:
+                app.run()
+            except SystemExit as error:
+                # Fire exits after it prints help or a usage error.
+                exit_code = error.code
+    command_line = shlex.join(["lcli", *arguments])
+    if not runners or exit_code not in (None, 0):
+        raise ValueError(
+            f"{command_line} didn't run a configured command:\n{output.getvalue()}"
+        )
+    if len(processes) > 1:
+        raise ValueError(f"{command_line} ran {len(processes)} processes, not one.")
+    for args, options in processes:
+        if not (isinstance(args, str) and options.get("shell") is True):
+            raise ValueError(f"{command_line} didn't run /bin/sh -c: {args!r}")
+        rendering["command"] = args
+        rendering["cwd"] = _relative_directory(options.get("cwd"), workspace.work)
+    return rendering
+
+
+class _ScriptedPrompts:
+    """Stands in for AskQuestions, with which ParametersReader.read() prompts for the
+    parameters of a command: it records the parameters, and answers from a script."""
+
+    def __init__(
+        self,
+        questions: Mapping[str, Any],
+        prompts: list[str],
+        answers: Mapping[str, str],
+    ) -> None:
+        self._keys = list(questions)
+        self._prompts = prompts
+        self._answers = answers
+
+    def ask(self) -> dict[str, str]:
+        missing = [key for key in self._keys if key not in self._answers]
+        if missing:
+            raise ValueError(
+                f"'answers' has no answer for {', '.join(missing)}, which the command "
+                "prompts for."
+            )
+        self._prompts.extend(self._keys)
+        return {key: self._answers[key] for key in self._keys}
+
+
+class _FinishedProcess:
+    """Stands in for the process of a configured command: it printed nothing and
+    succeeded."""
+
+    returncode = 0
+
+    def communicate(self, *arguments: object, **options: object) -> tuple[bytes, bytes]:
+        return b"", b""
+
+
+def _command_line(case: Mapping[str, Any]) -> list[str]:
+    """The words after ``lcli`` that run the command of a render case."""
+    path = case.get("command")
+    if not (isinstance(path, str) and path.split()):
+        raise ValueError("'command' must be a command path, such as 'deploy release'.")
+    options = [
+        word
+        for name, value in _texts_of(case, "cli_values").items()
+        for word in (f"--{name}", value)
+    ]
+    extra = case.get("extra_args") or []
+    if not (isinstance(extra, list) and all(isinstance(word, str) for word in extra)):
+        raise ValueError("'extra_args' must be a list of strings, such as [-, now].")
+    return [*path.split(), *options, *extra]
+
+
+def _texts_of(case: Mapping[str, Any], key: str) -> dict[str, str]:
+    """``case[key]``: a mapping of names to strings, empty when the key is missing."""
+    values = case.get(key) or {}
+    if not (
+        isinstance(values, Mapping)
+        and all(isinstance(n, str) and isinstance(v, str) for n, v in values.items())
+    ):
+        raise ValueError(f"'{key}' must map names to strings, such as {{message: x}}.")
+    return dict(values)
+
+
+def _relative_directory(directory: object, base: Path) -> str:
+    """The working directory ``directory`` of a process started in ``base`` (None:
+    ``base`` itself), relative to ``base`` when it's inside it."""
+    path = Path(os.path.normpath(base / str(directory or ".")))
+    return path.relative_to(base).as_posix() if path.is_relative_to(base) else str(path)
 
 
 # ----------------------------------------------------------------------------------

@@ -1,0 +1,35 @@
+# Answers are inserted into the command unquoted, so an answer with spaces becomes
+# several words for the shell (F-14, R-32). Changes with C-07: parameter values are
+# inserted shell-quoted.
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        commit:
+          type: cli
+          description: Commit the release notes
+          args:
+            command: ./deploy commit
+            params:
+              message:
+                type: input
+                name: -m
+                message: "Commit message: "
+                output_format: "$name $value"
+command: deploy commit
+answers:
+  message: Fix the build
+expect:
+  command: " ./deploy commit -m Fix the build"
+  cwd: .
+  prompts: [message]
+expect_after:
+  C-07:
+    command: " ./deploy commit -m 'Fix the build'"

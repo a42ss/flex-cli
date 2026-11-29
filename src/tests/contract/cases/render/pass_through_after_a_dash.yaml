@@ -1,0 +1,33 @@
+# The words after a lone - are appended to the command, after the answers (F-24).
+# Changes with C-12, which passes the words after -- literally and keeps a lone -
+# working with a deprecation warning; ADR-0009 doesn't say how - renders then.
+features: [F-24]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              version:
+                type: input
+                name: --version
+                message: "Version: "
+                output_format: "$name $value"
+command: deploy release
+answers:
+  version: "1.2"
+extra_args: ["-", "--force", "now"]
+expect:
+  command: " ./deploy release --version 1.2 --force now"
+  cwd: .
+  prompts: [version]

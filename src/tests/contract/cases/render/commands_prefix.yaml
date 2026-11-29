@@ -1,0 +1,23 @@
+# A cli command runs, through /bin/sh, the args.commands_prefix of its wrapper, a space
+# and its args.command (F-12).
+features: [F-12]
+config: |
+  commands:
+    app:
+      type: wrapper
+      description: Run the tools of the application
+      args:
+        wrapper: base_wrapper
+        command: ./manage
+        commands_prefix: "cd backend &&"
+      commands:
+        list_type: list
+        migrate:
+          type: cli
+          description: Migrate the database
+          args:
+            command: ./manage migrate
+command: app migrate
+expect:
+  command: cd backend && ./manage migrate
+  cwd: .

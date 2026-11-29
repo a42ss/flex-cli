@@ -1,0 +1,46 @@
+# A config parameter takes the variable at its config_path, a slash path into the
+# wrapper's commands_defaults, formatted by its output_format; it's never prompted for.
+# A required one whose variable exists is appended like the others. One whose variable
+# is missing, and that isn't required, appends nothing but the space before it (F-14).
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              environment:
+                type: config
+                name: --environment
+                required: true
+                config_path: environment
+                output_format: "$name=$value"
+              region:
+                type: config
+                name: --region
+                config_path: cloud/region
+                output_format: "$name=$value"
+              replicas:
+                type: config
+                name: --replicas
+                config_path: cloud/replicas
+                output_format: "$name $value"
+  commands_defaults:
+    deploy:
+      environment: staging
+      cloud:
+        replicas: "3"
+command: deploy release
+expect:
+  command: " ./deploy release --environment=staging  --replicas 3"
+  cwd: .

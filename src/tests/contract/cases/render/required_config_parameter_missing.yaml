@@ -1,0 +1,33 @@
+# A required config parameter whose variable is missing stops the command before it
+# prompts or runs: lcli prints that the parameter is required, runs nothing and exits 0
+# (F-14, R-31). Changes with C-08, after which lcli exits 2; it runs nothing either way.
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              environment:
+                type: config
+                name: --environment
+                required: true
+                config_path: environment
+                output_format: "$name=$value"
+  commands_defaults:
+    deploy:
+      region: eu-west-1
+command: deploy release
+expect:
+  command: null
+  cwd: null

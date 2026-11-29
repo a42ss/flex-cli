@@ -1,0 +1,22 @@
+# A cli command runs in its args.cwd, relative to the cwd of lcli (F-12).
+features: [F-12]
+config: |
+  commands:
+    app:
+      type: wrapper
+      description: Run the tools of the application
+      args:
+        wrapper: base_wrapper
+        command: ./build
+      commands:
+        list_type: list
+        build:
+          type: cli
+          description: Build the front end
+          args:
+            command: ./build --all
+            cwd: frontend
+command: app build
+expect:
+  command: " ./build --all"
+  cwd: frontend

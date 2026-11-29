@@ -1,0 +1,24 @@
+# A bash-script command runs its args.script through /bin/sh, in its args.cwd, instead
+# of its args.command (F-12).
+features: [F-12]
+config: |
+  commands:
+    app:
+      type: wrapper
+      description: Run the tools of the application
+      args:
+        wrapper: base_wrapper
+        command: ./manage
+      commands:
+        list_type: list
+        backup:
+          type: bash-script
+          description: Back up the database
+          args:
+            command: ./backup.sh
+            script: ./backup.sh --all
+            cwd: scripts
+command: app backup
+expect:
+  command: ./backup.sh --all
+  cwd: scripts
