@@ -31,8 +31,10 @@ This project is built by AI agents from **human-curated, human-approved specific
 4. **Stay in scope.** Do what the task and its acceptance criteria require, nothing more: no
    drive-by refactors, renames, dependency bumps or reformatting of unrelated files. Put follow-up
    ideas in your final summary.
-5. **One task, one commit** on the plan branch `plan/<plan-id-lowercase>` (for example
-   `plan/plan-0001`), never on `main`. Commit message: `<TASK-ID>: <task title>`.
+5. **Focused commits.** Tasks may use multiple focused commits. Tests must pass after each
+   implementation commit; all required gates must pass before marking the task done. Work on
+   the plan branch `plan/<plan-id-lowercase>` (for example `plan/plan-0001`), never on `main`.
+   Commit message: `<TASK-ID>: <task title>`.
 6. **No external side effects** unless the user explicitly asks: don't push, open pull requests,
    publish packages, create tags or releases, or change GitHub settings.
 7. **Protect secrets and gates.** Never read, print or commit secrets (`.env`, tokens). Never
@@ -66,19 +68,19 @@ depends on it.
 
 ## Repository map
 
-| Path | What it is |
-| --- | --- |
-| `src/lcli/` | `lcli` / `fcli` CLI: Fire mode and interactive (`cmd`) mode over YAML command configs (`src/lcli/config/`, schema `src/lcli/config/schema/commands.json`) |
-| `src/flex_cli/` | `flex-cli` entry point and handlers (bash emulator, shell proxy, standalone executable) |
-| `src/flex_framework/` | Framework: pinject DI (`object_manager.py`), config model/merge/readers (`config/`), console input and handler router (`console/`), logging, shell emulation (`shell/`, including `.bashrc` and the proxy scripts) |
-| `src/flex_ansible/` | Optional Ansible integration (`ansible` extra) |
-| `src/tests/` | Tests (pytest runner) |
-| `bin/` | Example and developer entry scripts |
-| `tools/specctl/` | Spec validator and workflow CLI, with tests in `tools/specctl/tests/` |
-| `docs/plans/`, `docs/architecture/` | Plans, architecture overview, ADRs (`decisions/`) |
-| `docs/templates/`, `docs/specs.config.yaml` | Spec templates and approval policy |
-| `docs/roadmap.md`, `docs/reviews/` | Roadmap and project reviews |
-| `docs/source/` | Sphinx documentation site |
+| Path                                        | What it is                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lcli/`                                 | `lcli` / `fcli` CLI: Fire mode and interactive (`cmd`) mode over YAML command configs (`src/lcli/config/`, schema `src/lcli/config/schema/commands.json`)                                                          |
+| `src/flex_cli/`                             | `flex-cli` entry point and handlers (bash emulator, shell proxy, standalone executable)                                                                                                                            |
+| `src/flex_framework/`                       | Framework: pinject DI (`object_manager.py`), config model/merge/readers (`config/`), console input and handler router (`console/`), logging, shell emulation (`shell/`, including `.bashrc` and the proxy scripts) |
+| `src/flex_ansible/`                         | Optional Ansible integration (`ansible` extra)                                                                                                                                                                     |
+| `src/tests/`                                | Tests (pytest runner)                                                                                                                                                                                              |
+| `bin/`                                      | Example and developer entry scripts                                                                                                                                                                                |
+| `tools/specctl/`                            | Spec validator and workflow CLI, with tests in `tools/specctl/tests/`                                                                                                                                              |
+| `docs/plans/`, `docs/architecture/`         | Plans, architecture overview, ADRs (`decisions/`)                                                                                                                                                                  |
+| `docs/templates/`, `docs/specs.config.yaml` | Spec templates and approval policy                                                                                                                                                                                 |
+| `docs/roadmap.md`, `docs/reviews/`          | Roadmap and project reviews                                                                                                                                                                                        |
+| `docs/source/`                              | Sphinx documentation site                                                                                                                                                                                          |
 
 Architecture overview: [docs/architecture/overview.md](docs/architecture/overview.md).
 
@@ -136,6 +138,6 @@ to determine whether any historical finding remains open.
 - [ ] `make test` and `make specs-check` pass, and `make lint` passes (before PLAN-0001-T01 is
       done: no new lint failures).
 - [ ] User-facing changes are documented (README.md or docs).
-- [ ] The task is marked done via `make specs-task`, in one commit `<TASK-ID>: <title>` on
-      `plan/<plan-id>`.
+- [ ] The task is marked done via `make specs-task`, with focused commits titled
+      `<TASK-ID>: <title>` on `plan/<plan-id>`. Tests passed after each implementation commit.
 - [ ] The summary lists the verification evidence and any follow-ups.
