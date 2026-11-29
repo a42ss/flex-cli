@@ -1,60 +1,51 @@
-@Library('a42-jenkins-general-library') _
-
 pipeline {
-    environment {
-        DOCKER_AGENT_PYTHON_IMAGE="lcli"
+    agent any
+
+    parameters {
+        string(name: 'TAG_NAME', defaultValue: '', description: 'PEP 440 release tag to validate')
     }
 
-    agent  any
-
     stages {
-        stage ('GIT VERSION - registerEnvVariables') {
+        stage('Validate release tag') {
             steps {
-                script {
-                    gitversion.registerEnvVariables(".", "./.gitversion")
-                    env.GITVERSION_REGISTERED = sh(returnStdout: true, script: "date -u +'%Y-%m-%dT%H:%M:%SZ'").trim()
-                }
-                buildName "${env.FullSemVer}"
+                sh 'make release-check TAG="$TAG_NAME"'
             }
         }
-        stage ('Build using docker image') {
+        stage('Setup') {
             steps {
-                sh """
-                    docker build -t "lcli:${env.FullSemVer.replaceAll('\\+', '.')}" .
-                """
+                sh 'make setup'
             }
         }
-        stage ('Build using poetry') {
-            agent {
-                docker {
-                    image "${env.DOCKER_AGENT_PYTHON_IMAGE}:${env.FullSemVer.replaceAll('\\+', '.')}"
-                    args "${env.DOCKER_AGENT_OPTIONS}"
-                }
-            }
+        stage('Check') {
             steps {
-                sh '''
-                    ls -la
-                    # pip3 install pipenv poetry
-                    # make poetry_build
-                '''
+                sh 'make check'
             }
         }
-        stage ('Check build version') {
-            agent {
-                docker {
-                    image "${env.DOCKER_AGENT_PYTHON_IMAGE}:${env.FullSemVer.replaceAll('\\+', '.')}"
-                    args "${env.DOCKER_AGENT_OPTIONS}"
-                }
-            }
+        stage('Build Python distributions') {
             steps {
-                sh '''
-                    ls -la
-                    id
-                    pwd
-                    python --version
-                    lcli --version
-                '''
+                sh 'make build'
             }
+        }
+        stage('Docker build') {
+            steps {
+                sh 'make docker-build'
+            }
+        }
+        stage('Docker smoke test') {
+            steps {
+                sh 'make docker-test IMAGE=flex-cli:local'
+            }
+        }
+        stage('Package portable Docker images') {
+            steps {
+                sh 'make docker-package'
+            }
+        }
+    }
+
+    post {
+        success {
+            archiveArtifacts artifacts: 'dist/**', fingerprint: true
         }
     }
 }

@@ -1,65 +1,37 @@
-@Library('a42-jenkins-general-library') _
-
 pipeline {
-    environment {
-        DOCKER_AGENT_PYTHON_IMAGE="lcli"
-    }
-
-    agent  any
+    agent any
 
     stages {
-        stage ('GIT VERSION - registerEnvVariables') {
-            agent {
-                docker {
-                    image "${env.DOCKER_AGENT_GIT_VERSION_IMAGE}"
-                    args "${env.DOCKER_AGENT_GIT_VERSION_OPTIONS}"
-                }
+        stage('Setup') {
+            steps {
+                sh 'make setup'
             }
+        }
+        stage('Check') {
+            steps {
+                sh 'make check'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'make build'
+            }
+        }
+        stage('Docker build') {
+            steps {
+                sh 'make docker-build'
+            }
+        }
+        stage('Docker smoke test') {
+            steps {
+                sh 'make docker-test IMAGE=flex-cli:local'
+            }
+        }
+    }
 
-            steps {
-                script {
-                    gitversion.registerEnvVariables(".", "./.gitversion")
-                    env.GITVERSION_REGISTERED = sh(returnStdout: true, script: "date -u +'%Y-%m-%dT%H:%M:%SZ'").trim()
-                }
-                buildName "${env.FullSemVer}"
-            }
-        }
-        stage ('Build using docker image') {
-            steps {
-                sh """
-                    docker build -t "lcli:${env.FullSemVer.replaceAll('\\+', '.')}" .
-                """
-            }
-        }
-        stage ('Build using poetry') {
-            agent {
-                docker {
-                    image "${env.DOCKER_AGENT_PYTHON_IMAGE}:${env.FullSemVer.replaceAll('\\+', '.')}"
-                    args "${env.DOCKER_AGENT_OPTIONS}"
-                }
-            }
-            steps {
-                sh '''
-                    make build
-                '''
-            }
-        }
-        stage ('Check build version') {
-            agent {
-                docker {
-                    image "${env.DOCKER_AGENT_PYTHON_IMAGE}:${env.FullSemVer.replaceAll('\\+', '.')}"
-                    args "${env.DOCKER_AGENT_OPTIONS}"
-                }
-            }
-            steps {
-                sh '''
-                    ls -la
-                    id
-                    pwd
-                    python --version
-                    lcli --version
-                '''
-            }
+    post {
+        success {
+            archiveArtifacts artifacts: 'dist/**', fingerprint: true
         }
     }
 }

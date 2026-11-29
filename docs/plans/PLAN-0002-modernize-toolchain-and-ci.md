@@ -486,7 +486,7 @@ agent: implementer
 ### PLAN-0002-T12: Retain portable Jenkins pipelines for future use
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T08, PLAN-0002-T10, PLAN-0002-T13]
 agent: implementer
 ```

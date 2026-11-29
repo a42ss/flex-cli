@@ -1,10 +1,11 @@
 COVERAGE_PERCENTAGE := 63
 VERSION = $(shell uv run python -c "from importlib.metadata import version; print(version('flex-cli'))")
 IMAGE ?= flex-cli:local
+JENKINS_TEST_IMAGE := gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package release-check
+.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package release-check jenkins-check
 help:
 	@echo "Available targets:"
 	@echo "  help         list available targets"
@@ -21,6 +22,7 @@ help:
 	@echo "  docker-test  run offline smoke tests for IMAGE=$(IMAGE)"
 	@echo "  docker-package build and verify portable images for both architectures"
 	@echo "  release-check validate a v-prefixed tag against the project version"
+	@echo "  jenkins-check run Jenkinsfile contract tests in the pinned Gradle/JDK container"
 	@echo "  clean        remove generated environments and build/test output"
 	@echo "  specs-check  validate plans and ADRs"
 	@echo "  specs-list   list plans and ADRs with status and progress"
@@ -66,6 +68,13 @@ docker-build:
 
 docker-test:
 	docker run --rm --network none --entrypoint /bin/sh "$(IMAGE)" -ec 'test "$$(id -u)" -ne 0 && test -w "$$HOME" && test -w /workspace && flex-cli --version && lcli -- --help && fcli -- --help && ansible-playbook --version'
+
+jenkins-check:
+	docker run --rm \
+		--volume "$(CURDIR)/.jenkins:/workspace:ro" \
+		--workdir /workspace/tests \
+		"$(JENKINS_TEST_IMAGE)" \
+		gradle --no-daemon --project-cache-dir /tmp/gradle-project-cache test
 
 docker-package: setup
 	@set -eu; \

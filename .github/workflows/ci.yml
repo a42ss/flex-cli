@@ -116,3 +116,11 @@ jobs:
             dist/flex-cli-*-SHA256SUMS
           if-no-files-found: error
           retention-days: 7
+
+  jenkins:
+    name: Jenkins pipeline contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Run Jenkins pipeline contract tests
+        run: make jenkins-check
