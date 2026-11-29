@@ -516,7 +516,7 @@ agent: implementer
 ### PLAN-0002-T13: Package and verify Docker images for both supported architectures
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T06, PLAN-0002-T10]
 agent: implementer
 ```

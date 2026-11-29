@@ -1,10 +1,11 @@
-FROM ghcr.io/astral-sh/uv:0.11.25@sha256:1e3808aa9023d0980e7c15b1fa7c1ac16ff35925780cf5c459858b2d693f01a9 AS uv
+FROM --platform=$BUILDPLATFORM ghcr.io/astral-sh/uv:0.11.25@sha256:1e3808aa9023d0980e7c15b1fa7c1ac16ff35925780cf5c459858b2d693f01a9 AS uv-build
 
-FROM python:3.15-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS builder
+FROM ghcr.io/astral-sh/uv:0.11.25@sha256:1e3808aa9023d0980e7c15b1fa7c1ac16ff35925780cf5c459858b2d693f01a9 AS uv-target
 
-COPY --from=uv /uv /uvx /usr/local/bin/
+FROM --platform=$BUILDPLATFORM python:3.15-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS checks
 
-# Run the quality gates on CI's stable Python; the runtime venv uses the image's Python.
+COPY --from=uv-build /uv /uvx /usr/local/bin/
+
 ENV UV_PROJECT_ENVIRONMENT=/opt/dev-venv \
     UV_PYTHON=3.12
 
@@ -21,15 +22,21 @@ COPY . .
 RUN uv sync --frozen --all-groups \
     && uv build --wheel --out-dir /dist
 
-FROM builder AS checks
-
 RUN make check
+
+FROM python:3.15-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS builder
+
+COPY --from=uv-target /uv /uvx /usr/local/bin/
 
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON=/usr/local/bin/python
 
-RUN uv sync --frozen --no-dev --all-extras --no-install-project --no-cache \
-    && uv pip install --python /opt/venv/bin/python --no-deps /dist/*.whl
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --all-extras --no-install-project --no-cache
+
+COPY --from=checks /dist/*.whl /dist/
+RUN uv pip install --python /opt/venv/bin/python --no-deps /dist/*.whl
 
 FROM python:3.15-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS runtime
 
@@ -47,7 +54,7 @@ ENV HOME=/home/flex-cli \
     PYTHONUNBUFFERED=1
 
 WORKDIR /workspace
-COPY --from=checks /opt/venv /opt/venv
+COPY --from=builder /opt/venv /opt/venv
 
 USER 10001:10001
 CMD ["flex-cli", "--help"]

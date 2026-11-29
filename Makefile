@@ -4,7 +4,7 @@ IMAGE ?= flex-cli:local
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test
+.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package
 help:
 	@echo "Available targets:"
 	@echo "  help         list available targets"
@@ -19,6 +19,7 @@ help:
 	@echo "  docs         build the documentation site"
 	@echo "  docker-build build the local Docker image (flex-cli:local)"
 	@echo "  docker-test  run offline smoke tests for IMAGE=$(IMAGE)"
+	@echo "  docker-package build and verify portable images for both architectures"
 	@echo "  clean        remove generated environments and build/test output"
 	@echo "  specs-check  validate plans and ADRs"
 	@echo "  specs-list   list plans and ADRs with status and progress"
@@ -64,6 +65,21 @@ docker-build:
 
 docker-test:
 	docker run --rm --network none --entrypoint /bin/sh "$(IMAGE)" -ec 'test "$$(id -u)" -ne 0 && test -w "$$HOME" && test -w /workspace && flex-cli --version && lcli -- --help && fcli -- --help && ansible-playbook --version'
+
+docker-package: setup
+	@set -eu; \
+	mkdir -p dist; \
+	for arch in amd64 arm64; do \
+		image="flex-cli:$(VERSION)-linux-$$arch"; \
+		archive="dist/flex-cli-$(VERSION)-linux-$$arch.tar"; \
+		docker buildx build --platform "linux/$$arch" --target runtime \
+			--tag "$$image" --output "type=docker,dest=$$archive" .; \
+		docker load --input "$$archive"; \
+		$(MAKE) --no-print-directory docker-test IMAGE="$$image"; \
+	done; \
+	manifest="dist/flex-cli-$(VERSION)-SHA256SUMS"; \
+	shasum -a 256 dist/flex-cli-$(VERSION)-linux-*.tar > "$$manifest"; \
+	shasum -a 256 --check "$$manifest"
 
 clean:
 	rm -rf .venv .coverage .mypy_cache build dist .pytest_cache htmlcov coverage.xml docs/build

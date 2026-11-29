@@ -117,6 +117,9 @@ docker run --rm --network none \
   flex-cli:local flex-cli --help
 ```
 
+For versioned Docker-loadable archives for both supported Linux architectures, see the
+[container packaging guide](docs/development/containers.md).
+
 # Use cases
 
 [<img src="https://img.youtube.com/vi/L9orYXE1nlU/hqdefault.jpg" width="50%">](https://youtu.be/L9orYXE1nlU)
