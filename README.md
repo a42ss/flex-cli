@@ -1,17 +1,16 @@
 # Introduction
 
 [![PyPI version](https://img.shields.io/pypi/v/flex-cli.svg)](https://pypi.org/project/flex-cli)
-[![Build Status](https://github.com/a42ss/flex-cli/actions/workflows/python-package.yml/badge.svg)](https://github.com/a42ss/flex-cli/actions/workflows/python-package.yml)
-[![Coverage badge](https://raw.githubusercontent.com/a42ss/flex-cli/python-coverage-comment-action-data/badge.svg)](https://github.com/a42ss/flex-cli/tree/python-coverage-comment-action-data)
+[![Build Status](https://github.com/a42ss/flex-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/a42ss/flex-cli/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/a42ss/flex-cli/actions/workflows/codeql-analysis.yml/badge.svg?branch=main)](https://github.com/a42ss/flex-cli/actions/workflows/codeql-analysis.yml)
 [![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/6480/badge)](https://bestpractices.coreinfrastructure.org/projects/6480)
 [![Docs badge](https://img.shields.io/badge/docs-latest-brightgreen.svg)](https://flex-cli.readthedocs.io/en/latest)
 [![Chat badge](https://img.shields.io/badge/chat-IRC-brightgreen.svg)](https://github.com/a42ss/flex-cli/discussions)
 [![License](https://img.shields.io/badge/license-MIT-brightgreen.svg)](https://flex-cli.readthedocs.io/en/latest)
 
-   
 
-Local development productivity tools meant to smooth and ease developers day to day work. 
+
+Local development productivity tools meant to smooth and ease developers day to day work.
 It is meant to be cross-platform but for now is tested using MacOs and Ubuntu
 
 ## This are few examples
@@ -27,13 +26,13 @@ It is meant to be cross-platform but for now is tested using MacOs and Ubuntu
   - just write some code class or function and configure them to be wired in application
 
 * use Fire to auto document Python objects, so all you should do is to focus on business logic
-   
+
 # Features
 
 ## Fire mode
 
 In fire mode the application allow user to configure a hierarchy of objects that fit its needs for various project.
-The user can navigate and execute the hierarchy using Fire library by Google. 
+The user can navigate and execute the hierarchy using Fire library by Google.
 "Python Fire is a library for automatically generating command line interfaces (CLIs) from absolutely any Python object."
 https://github.com/google/python-fire
 
@@ -64,7 +63,7 @@ python3 -m pip install ".[ansible]"
 ## Software dependencies
 
 This is a Python package available as MIT License and is depending on following packages:
- 
+
 * fire https://github.com/google/python-fire/releases
 * pinject https://github.com/google/pinject/releases
 * PyYAML
@@ -75,11 +74,20 @@ This is a Python package available as MIT License and is depending on following 
 
 ## Latest releases
 
-- V-0.2.2 - First released version. 
+- V-0.2.2 - First released version.
 
 ## API references
 
 # Build and Test
+
+## Development setup
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then synchronize
+the development environment from the repository root:
+
+```bash
+make setup
+```
 
 ## Build
 
@@ -87,12 +95,52 @@ This is a Python package available as MIT License and is depending on following 
 make build
 ```
 
-## Test
+## Python checks
+
+`make check` runs the Python-only gates: tests, lint/type/security checks, and spec validation.
+It does not require Docker or Jenkins. Run the test and lint gates separately with:
 
 ```bash
 make test
 make lint
 ```
+
+## Optional Docker and Jenkins checks
+
+Docker checks require Docker Engine and Buildx. They are separate from `make check`:
+
+```bash
+make docker-build
+make docker-test IMAGE=flex-cli:local
+```
+
+For versioned Docker-loadable archives for both supported Linux architectures, run
+`make docker-package` and see the [container packaging guide](docs/development/containers.md).
+The image runs as a non-root user and does not include your workspace or configuration. Mount only
+the workspace or configuration you need; the Docker socket is not mounted:
+
+The default command displays help and exits without prompting:
+
+```bash
+docker run --rm --network none flex-cli:local
+```
+
+```bash
+docker run --rm --network none \
+  --mount "type=bind,src=$PWD,dst=/workspace" \
+  flex-cli:local flex-cli --help
+```
+
+`make jenkins-check` runs mocked Jenkins pipeline contracts in a pinned test container. It
+requires Docker, but does not require a Jenkins controller; see the
+[optional Jenkins guide](docs/development/jenkins.md).
+
+## Release channels
+
+GitHub Actions publishes every valid release to TestPyPI first. Prereleases remain on TestPyPI;
+final releases are promoted to PyPI only after the TestPyPI installation and smoke tests pass.
+See the [release guide](docs/development/releasing.md) for validation, Trusted Publishing setup,
+and recovery steps.
 
 # Use cases
 
@@ -122,7 +170,9 @@ Feel free to contribute to this project and make developer life essayer:
 
 This project is developed by AI agents from human-approved plans and architecture decisions:
 
-- Set up development dependencies with `make install_all`.
+- Set up development dependencies with `make setup`.
+- Install the Git hooks with `uvx pre-commit install`; run them manually with
+  `uvx pre-commit run --all-files`.
 - [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how specs are written,
   approved and implemented.
 - [AGENTS.md](AGENTS.md): instructions for AI coding agents.
@@ -140,4 +190,3 @@ This project is developed by AI agents from human-approved plans and architectur
 * https://github.com/oclif/oclif#-cli-types
 * https://medium.com/the-z/getting-started-with-oclif-by-creating-a-todo-cli-app-b3a2649adbcf
 * https://opensource.com/article/17/5/4-practical-python-libraries
-

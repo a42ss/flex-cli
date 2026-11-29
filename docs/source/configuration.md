@@ -3,12 +3,12 @@ There are following configuration directories where LCLI is looking for configur
 - code-source location, this is under ./src/config
 - user's home directory ~/.config/.lcli
 - working directory ./.lcli
-All configuration are loaded in the above order and the configuration si overwritten in the top to bottom order. 
+All configuration are loaded in the above order and the configuration si overwritten in the top to bottom order.
 Log story short a lcli defined command could be overwritten on entire user cli or for a given directory.
 For now overwriting is not tested for appending properties on an existing command.
- 
+
 ###Configuration structure
-The commands key is defining all the available commands available for LCLI. 
+The commands key is defining all the available commands available for LCLI.
 And this is a collection of commands objects with the following structure:
 
 ####Command configuration
@@ -16,10 +16,10 @@ And this is a collection of commands objects with the following structure:
 - type
 
   - The type of the command, defining the handler responsible to run the command
-    
+
     - available types:
-     
-      - lcli - this is a lcli object tool type usually extended from lcli.tools.Base.BaseTool. 
+
+      - lcli - this is a lcli object tool type usually extended from lcli.tools.Base.BaseTool.
         In this case the Python object is fully responsible.
 
         ```
@@ -28,12 +28,12 @@ And this is a collection of commands objects with the following structure:
                 args:
                   command: lcli.tools.Git.Git
         ```
-        
+
       - wrapper
-       
+
             - this allow the command to be instantiated with the args/wrapper type of wrapper object. Custom wrappers could be configured.
             - usually has multiple commands under commands key
-            
+
             ```
               gitw:
                 type: wrapper
@@ -62,9 +62,9 @@ And this is a collection of commands objects with the following structure:
              ```
     - args - this are the parameters passed to the responsible code of the command, or used to construct the executable object.
         - Under args parameters you can see various type of configuration:
-            - command is used depending on the type for example bellow this parameter set the shell command to execute on invocation 
-            - params are used to ask push parameters on the above command, depending on it's type is iteratively asked or get from variables 
-         
+            - command is used depending on the type for example bellow this parameter set the shell command to execute on invocation
+            - params are used to ask push parameters on the above command, depending on it's type is iteratively asked or get from variables
+
 ```
 commands:
     magento:
@@ -100,4 +100,3 @@ commands:
 - choices: list of name/value choices
 - output_format: the format of output printed in command line
 - validate: - not implemented for now
- 

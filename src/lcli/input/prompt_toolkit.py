@@ -1,4 +1,4 @@
-from typing import Any, List, Optional, Tuple, TypeVar
+from typing import Any, TypeVar
 
 from prompt_toolkit import Application
 from prompt_toolkit.application import get_app
@@ -16,7 +16,6 @@ from prompt_toolkit.shortcuts.dialogs import _return_none
 from prompt_toolkit.styles import BaseStyle
 from prompt_toolkit.widgets import Button, Dialog, Label, RadioList, TextArea
 
-
 _T = TypeVar("_T")
 
 
@@ -26,7 +25,7 @@ class LcliDialog(RadioList):
         get_app().exit(result=self.current_value)
 
 
-class RadioListButtonHandler(object):
+class RadioListButtonHandler:
     def __init__(self, button: dict, radio_list: RadioList):
         self.radio_list = radio_list
         self.button = button
@@ -38,9 +37,9 @@ class RadioListButtonHandler(object):
 def radiolist_dialog(
     title: AnyFormattedText = "",
     text: AnyFormattedText = "",
-    values: Optional[List[Tuple[_T, AnyFormattedText]]] = None,
+    values: list[tuple[_T, AnyFormattedText]] | None = None,
     buttons=None,
-    style: Optional[BaseStyle] = None,
+    style: BaseStyle | None = None,
 ) -> Application[_T]:
     """
     Display a simple list of element the user can choose amongst.
@@ -79,9 +78,9 @@ def input_dialog(
     text: AnyFormattedText = "",
     ok_text: str = "OK",
     cancel_text: str = "Cancel",
-    completer: Optional[Completer] = None,
+    completer: Completer | None = None,
     password: FilterOrBool = False,
-    style: Optional[BaseStyle] = None,
+    style: BaseStyle | None = None,
 ) -> Application[str]:
     """
     Display a text input box.
@@ -118,7 +117,7 @@ def input_dialog(
     return _create_app(dialog, style)
 
 
-def _create_app(dialog: AnyContainer, style: Optional[BaseStyle]) -> Application[Any]:
+def _create_app(dialog: AnyContainer, style: BaseStyle | None) -> Application[Any]:
     # Key bindings.
     bindings = KeyBindings()
     bindings.add("tab")(focus_next)

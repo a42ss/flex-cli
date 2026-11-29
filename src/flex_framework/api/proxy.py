@@ -4,7 +4,6 @@ import pinject
 
 from ..object_manager import ObjectManager
 
-
 T = TypeVar("T")
 S = TypeVar("S")
 

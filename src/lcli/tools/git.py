@@ -1,16 +1,22 @@
-import subprocess
+import os
+import subprocess  # nosec B404 # Git is invoked through reviewed argument lists.
 
 from lcli.app import App
 from lcli.tools import BaseTool
 
 
-def _shell_execute(command: str, output: bool = False):
-    if output:
-        return subprocess.Popen(
-            command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
-        )
-    else:
-        return subprocess.call(command, shell=True)
+def _execute(arguments: list[str]) -> int:
+    return subprocess.call(  # noqa: S603, S607 -- Git argv keeps values separate.  # nosec B603 # User values remain individual Git arguments.
+        arguments
+    )
+
+
+def _execute_output(arguments: list[str]) -> tuple[bytes, int]:
+    process = subprocess.Popen(  # noqa: S603, S607 -- Git argv keeps values separate.  # nosec B603 # User values remain individual Git arguments.
+        arguments, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    output, _ = process.communicate()
+    return output, process.wait()
 
 
 class Git(BaseTool):
@@ -24,36 +30,34 @@ class Git(BaseTool):
             ["commands_defaults", self._command_name], default={}
         )
 
-    def pull(self):
+    def pull(self) -> None:
         """Fetch changes from repo"""
-        cmd = "git pull origin " + self.branch()
-        _shell_execute(cmd)
+        _execute(["git", "pull", "origin", self.branch()])
 
-    def fetch(self):
+    def fetch(self) -> None:
         """Fetch changes from repo"""
-        _shell_execute("git fetch origin ")
+        _execute(["git", "fetch", "origin"])
 
-    def commit(self, message: str = ""):
+    def commit(self, message: str = "") -> None:
         """Commit changes with message or ask for it"""
-        if message != "":
-            cmd = 'git commit -m "' + message + '"'
-        else:
-            cmd = "git commit"
-        _shell_execute(cmd)
+        arguments = ["git", "commit"]
+        if message:
+            arguments.extend(["-m", message])
+        _execute(arguments)
 
-    def add(self):
+    def add(self) -> None:
         """Add all changes to commit"""
-        _shell_execute("git add .")
+        _execute(["git", "add", "."])
 
-    def status(self):
+    def status(self) -> None:
         """Show changed files"""
-        _shell_execute("git status")
+        _execute(["git", "status"])
 
-    def diff(self):
+    def diff(self) -> None:
         """Show changes"""
-        _shell_execute("git diff")
+        _execute(["git", "diff"])
 
-    def save(self, message: str = ""):
+    def save(self, message: str = "") -> None:
         """Auto commit and push all changes"""
         self.add()
         if message != "":
@@ -64,40 +68,36 @@ class Git(BaseTool):
             )
         self.push()
 
-    def amend(self):
+    def amend(self) -> None:
         """Amend current changes"""
         self.add()
-        _shell_execute("git commit --amend --reset-author")
+        _execute(["git", "commit", "--amend", "--reset-author"])
 
-    def cp(self, message: str = ""):
+    def cp(self, message: str = "") -> None:
         """Auto commit and push all changes"""
         self.add()
         self.commit(message)
         self.push()
 
-    def push(self, force: bool = False, remote: str = ""):
+    def push(self, force: bool = False, remote: str = "") -> None:
         """Push changes to remote repo"""
-        cmd = "git push origin " + self.branch()
+        arguments = ["git", "push", "origin", self.branch()]
         if force:
-            cmd += " -f"
-        _shell_execute(cmd)
+            arguments.append("-f")
+        _execute(arguments)
 
-    def branch(self):
+    def branch(self) -> str:
         """Push changes to remote repo"""
-        cmd = "git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* (.*)/\\1/'"
-        process = _shell_execute(cmd, True)
-        out, err = process.communicate()
-        if process.returncode == 0:
-            return str(out.rstrip().decode())
+        output, returncode = _execute_output(["git", "branch"])
+        if returncode == 0:
+            for line in output.decode().splitlines():
+                if line.startswith("* "):
+                    return line[2:].strip()
         return ""
 
-    def pwd(self):
-        process = _shell_execute("pwd", True)
-        out, err = process.communicate()
-        if process.returncode == 0:
-            return str(out.strip().decode())
-        return ""
+    def pwd(self) -> str:
+        return os.getcwd()
 
-    def cli_info(self):
+    def cli_info(self) -> list[str]:
         """Provide cli headline information"""
         return [self.pwd(), self.branch()]

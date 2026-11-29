@@ -4,4 +4,3 @@ commands:
     description: Start docker stack
     args:
       command: ./m2-cluster -d up
-

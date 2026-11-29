@@ -14,11 +14,23 @@ To include the optional Ansible integration:
 
     $ python3 -m pip install ".[ansible]"
 
-For a development environment, install all dependency groups with:
+For a development environment, install `uv
+<https://docs.astral.sh/uv/getting-started/installation/>`_ if needed, then install all dependency
+groups with:
 
 .. code:: console
 
-    $ make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
+    $ make setup
+
+Development checks are Python-only by default. Run ``make check`` for the tests, lint/type/security
+checks, and spec validation. Docker image checks are optional and require Docker Engine and Buildx;
+the Jenkins contract tests require Docker but not a Jenkins controller. See the
+`container guide <https://github.com/a42ss/flex-cli/blob/main/docs/development/containers.md>`_
+and `Jenkins guide <https://github.com/a42ss/flex-cli/blob/main/docs/development/jenkins.md>`_.
+
+Releases publish to TestPyPI first. Prereleases remain on TestPyPI, while final releases are
+promoted to PyPI after the TestPyPI install and smoke tests pass. See the
+`release guide <https://github.com/a42ss/flex-cli/blob/main/docs/development/releasing.md>`_.
 
 .. note::
     Note that form this point on there are two options to use lcli

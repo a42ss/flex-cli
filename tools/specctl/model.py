@@ -5,8 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
-
+from typing import Any
 
 PLANS_DIR = Path("docs/plans")
 ADRS_DIR = Path("docs/architecture/decisions")
@@ -62,19 +61,19 @@ class Task:
     title: str
     plan_id: str
     line: int
-    meta: Dict[str, Any] = field(default_factory=dict)
-    meta_error: Optional[str] = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    meta_error: str | None = None
     # 0-based indexes (opening fence, closing fence) of the metadata block in the file.
-    meta_span: Optional[Tuple[int, int]] = None
+    meta_span: tuple[int, int] | None = None
     body: str = ""
-    acceptance_criteria: List[str] = field(default_factory=list)
+    acceptance_criteria: list[str] = field(default_factory=list)
 
     @property
     def status(self) -> str:
         return str(self.meta.get("status", "todo"))
 
     @property
-    def depends_on(self) -> List[str]:
+    def depends_on(self) -> list[str]:
         return _as_str_list(self.meta.get("depends_on"))
 
     @property
@@ -82,7 +81,7 @@ class Task:
         return str(self.meta.get("agent") or DEFAULT_AGENT)
 
     @property
-    def blocked_reason(self) -> Optional[str]:
+    def blocked_reason(self) -> str | None:
         reason = self.meta.get("blocked_reason")
         return str(reason) if reason else None
 
@@ -92,14 +91,14 @@ class Document:
     kind: str
     path: Path
     text: str
-    front: Dict[str, Any]
-    front_error: Optional[str]
+    front: dict[str, Any]
+    front_error: str | None
     front_end_line: int
-    h1: Optional[str]
+    h1: str | None
     h1_line: int
-    sections: List[Section]
-    tasks: List[Task]
-    malformed_task_headings: List[Section] = field(default_factory=list)
+    sections: list[Section]
+    tasks: list[Task]
+    malformed_task_headings: list[Section] = field(default_factory=list)
 
     @property
     def id(self) -> str:
@@ -118,28 +117,28 @@ class Document:
         statuses = PLAN_SEALED_STATUSES if self.kind == PLAN else ADR_SEALED_STATUSES
         return self.status in statuses
 
-    def section(self, title: str) -> Optional[Section]:
+    def section(self, title: str) -> Section | None:
         for section in self.sections:
             if section.title.lower() == title.lower():
                 return section
         return None
 
-    def list_field(self, key: str) -> List[str]:
+    def list_field(self, key: str) -> list[str]:
         return _as_str_list(self.front.get(key))
 
 
 @dataclass
 class Repo:
     root: Path
-    approvers: List[str]
-    agents: Set[str]
-    documents: List[Document]
-    plans: Dict[str, Document]
-    adrs: Dict[str, Document]
-    tasks: Dict[str, Task]
-    load_issues: List[Issue]
+    approvers: list[str]
+    agents: set[str]
+    documents: list[Document]
+    plans: dict[str, Document]
+    adrs: dict[str, Document]
+    tasks: dict[str, Task]
+    load_issues: list[Issue]
 
-    def find(self, doc_id: str) -> Optional[Document]:
+    def find(self, doc_id: str) -> Document | None:
         return self.plans.get(doc_id) or self.adrs.get(doc_id)
 
     def plan_of(self, task: Task) -> Document:
@@ -161,7 +160,7 @@ class Issue:
         return f"{self.path}:{self.line}: {self.severity}: {self.message}"
 
 
-def _as_str_list(value: Any) -> List[str]:
+def _as_str_list(value: Any) -> list[str]:
     if value is None:
         return []
     if isinstance(value, (list, tuple)):

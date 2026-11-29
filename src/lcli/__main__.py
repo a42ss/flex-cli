@@ -1,11 +1,10 @@
 import os
 import sys
-from typing import Optional
 
 from . import EXECUTABLE_NAME
 
 
-def main(init_params: Optional[dict] = None) -> int:
+def main(init_params: dict | None = None) -> int:
     cwd = process_working_directory()
     if init_params is None:
         init_params = {}
@@ -39,7 +38,7 @@ def main(init_params: Optional[dict] = None) -> int:
             )
         else:
             print(
-                "Please install all requirements defined in requirements.txt of "
+                "Please install all dependencies for "
                 + EXECUTABLE_NAME
                 + " before running the application.",
                 file=sys.stderr,

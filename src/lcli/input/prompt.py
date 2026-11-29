@@ -7,7 +7,7 @@ from lcli.input.exctptions import InterruptedInputException
 from lcli.input.prompt_toolkit import input_dialog, radiolist_dialog
 
 
-class AskQuestions(object):
+class AskQuestions:
     _questions: dict
 
     def __init__(self, questions: dict):
@@ -43,10 +43,10 @@ class AskQuestions(object):
     def ask_radio(cls, question):
         choices = question["choices"]
         asked_choices = []
-        if type(choices) == list:
+        if type(choices) is list:
             for choice in choices:
                 asked_choices.append((choice, choice))
-        if type(choices) == dict:
+        if type(choices) is dict:
             for choice in choices:
                 asked_choices.append((choice, choices[choice]))
 

@@ -1,8 +1,8 @@
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
+from tools.specctl.model import Repo
 from tools.specctl.parser import load_repo
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -133,5 +133,5 @@ class SpecRepo:
         path.write_text(text, encoding="utf-8")
         return path
 
-    def load(self):
+    def load(self) -> Repo:
         return load_repo(self.root)

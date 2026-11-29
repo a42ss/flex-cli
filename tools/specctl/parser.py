@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import yaml
 
@@ -21,7 +21,6 @@ from .model import (
     Section,
     Task,
 )
-
 
 FENCE_OPEN_RE = re.compile(r"^ {0,3}(?P<fence>`{3,}|~{3,})\s*(?P<info>[^`\s]*)")
 HEADING_RE = re.compile(r"^(?P<hashes>#{1,6})\s+(?P<text>.*\S)\s*$")
@@ -100,10 +99,10 @@ def find_root(start: Path) -> Path:
     )
 
 
-def fence_mask(lines: List[str], start: int = 0) -> List[bool]:
+def fence_mask(lines: list[str], start: int = 0) -> list[bool]:
     """Mark lines that belong to fenced code blocks (fence lines included)."""
     mask = [False] * len(lines)
-    fence: Optional[str] = None
+    fence: str | None = None
     for index in range(start, len(lines)):
         line = lines[index]
         if fence is None:
@@ -128,8 +127,8 @@ def closes_fence(line: str, fence: str) -> bool:
 
 
 def split_front_matter(
-    lines: List[str],
-) -> Tuple[Dict[str, Any], Optional[str], int]:
+    lines: list[str],
+) -> tuple[dict[str, Any], str | None, int]:
     """Return (front matter, error, index of the closing '---' line or -1)."""
     if not lines or lines[0].strip() != "---":
         return {}, "missing YAML front matter (the file must start with '---')", -1
@@ -155,7 +154,7 @@ def parse_document(kind: str, path: Path, text: str) -> Document:
     body_start = front_end + 1
     mask = fence_mask(lines, body_start)
 
-    headings: List[Tuple[int, int, str]] = []
+    headings: list[tuple[int, int, str]] = []
     for index in range(body_start, len(lines)):
         if mask[index]:
             continue
@@ -172,9 +171,9 @@ def parse_document(kind: str, path: Path, text: str) -> Document:
     level2 = [
         (index, heading_text) for index, level, heading_text in headings if level == 2
     ]
-    sections: List[Section] = []
-    tasks: List[Task] = []
-    malformed: List[Section] = []
+    sections: list[Section] = []
+    tasks: list[Task] = []
+    malformed: list[Section] = []
     for position, (index, heading_text) in enumerate(level2):
         end = level2[position + 1][0] if position + 1 < len(level2) else len(lines)
         sections.append(
@@ -222,9 +221,9 @@ def _parse_task(
     heading_text: str,
     heading_index: int,
     end: int,
-    lines: List[str],
-    mask: List[bool],
-) -> Optional[Task]:
+    lines: list[str],
+    mask: list[bool],
+) -> Task | None:
     match = TASK_HEADING_RE.match(heading_text)
     if not match:
         return None
@@ -271,12 +270,12 @@ def _parse_task(
 
 
 def _acceptance_criteria(
-    lines: List[str], mask: List[bool], start: int, end: int
-) -> List[str]:
+    lines: list[str], mask: list[bool], start: int, end: int
+) -> list[str]:
     for index in range(start, end):
         if mask[index] or not ACCEPTANCE_RE.match(lines[index]):
             continue
-        items: List[str] = []
+        items: list[str] = []
         for line_index in range(index + 1, end):
             line = lines[line_index]
             if mask[line_index] or not line.strip():
@@ -293,7 +292,7 @@ def _acceptance_criteria(
 
 
 def load_repo(root: Path) -> Repo:
-    issues: List[Issue] = []
+    issues: list[Issue] = []
     approvers = _load_approvers(root, issues)
     agents_dir = root / AGENTS_DIR
     agents = (
@@ -302,7 +301,7 @@ def load_repo(root: Path) -> Repo:
         else set()
     )
 
-    documents: List[Document] = []
+    documents: list[Document] = []
     for kind, directory, prefix in (
         (PLAN, PLANS_DIR, "PLAN-"),
         (ADR, ADRS_DIR, "ADR-"),
@@ -328,9 +327,9 @@ def load_repo(root: Path) -> Repo:
                 parse_document(kind, relative, path.read_text(encoding="utf-8"))
             )
 
-    plans: Dict[str, Document] = {}
-    adrs: Dict[str, Document] = {}
-    tasks: Dict[str, Task] = {}
+    plans: dict[str, Document] = {}
+    adrs: dict[str, Document] = {}
+    tasks: dict[str, Task] = {}
     for document in documents:
         if not document.id:
             continue
@@ -372,7 +371,7 @@ def load_repo(root: Path) -> Repo:
     )
 
 
-def _load_approvers(root: Path, issues: List[Issue]) -> List[str]:
+def _load_approvers(root: Path, issues: list[Issue]) -> list[str]:
     path = root / CONFIG_FILE
     location = CONFIG_FILE.as_posix()
     if not path.is_file():

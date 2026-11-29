@@ -1,4 +1,5 @@
 import os
+import subprocess  # nosec B404 # Used for fixed screen-clear argv.
 from cmd import Cmd
 
 from pyfiglet import Figlet
@@ -112,9 +113,12 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
         self.prompt += command_state
         self.prompt += "\n> "
 
-    def do_clear_screen(self, command=""):
+    def do_clear_screen(self, command: str = "") -> None:
         """Clear the screen and move the cursor to the top"""
-        os.system("cls" if os.name == "nt" else "clear")
+        subprocess.run(  # noqa: S603, S607 -- Fixed platform utility.  # nosec B603 # Invokes only the platform screen-clear command.
+            ["cmd", "/c", "cls"] if os.name == "nt" else ["clear"],
+            check=False,
+        )
         self.stdout.write(str(self.intro) + "\n")
 
     def do_reset_command(self, command=""):
@@ -128,12 +132,12 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
         self.refresh_prompt()
 
     def do_force_change_command(self, command=""):
-        """Force change interactive command prefix. This will allow running sub-commands from chosen group."""
+        """Force change the prefix to run sub-commands from a chosen group."""
         self.current_command = self.command_prefix
         self.do_change_command("")
 
     def do_change_command(self, command=""):
-        """Change interactive command prefix. This will allow running sub-commands from chosen group."""
+        """Change the prefix to run sub-commands from a chosen group."""
         if command == "":
             path = []
             if self.current_command != "":
@@ -201,7 +205,7 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
 
     @classmethod
     def help_change_command(cls):
-        """Change interactive command prefix. This will allow running sub-commands from chosen group."""
+        """Change the prefix to run sub-commands from a chosen group."""
         print("Change interactive command prefix.")
         print("This will allow running sub-commands from chosen group.")
 
@@ -225,7 +229,7 @@ class LcliPrompt(Cmd, AppModeBase, ControllerInterface):
     def do_help(self, arg):
         """Show help message for interactive mode."""
         super().do_help(arg)
-        self.stdout.write("%s\n" % self.app_help_message)
+        self.stdout.write(f"{self.app_help_message}\n")
 
     def default(self, inp):
         if inp == "x" or inp == "q":

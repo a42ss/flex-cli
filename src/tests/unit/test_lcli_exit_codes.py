@@ -14,7 +14,6 @@ from lcli.app_mode.interactive import LcliPrompt
 from lcli.command.exceptions import CommandFailedError
 from lcli.config import Command
 
-
 SRC = Path(__file__).parents[2]
 
 
@@ -22,8 +21,7 @@ def _create_wrapper_project(root: Path) -> None:
     config_dir = root / ".lcli"
     config_dir.mkdir()
     (config_dir / "commands.yml").write_text(
-        textwrap.dedent(
-            """\
+        textwrap.dedent("""\
             commands:
               demo:
                 type: wrapper
@@ -49,8 +47,7 @@ def _create_wrapper_project(root: Path) -> None:
                 handler: lcli.command.wrappers.BashCommandWrapper
                 builder: lcli.command.wrappers.BashCommandWrapper._Builder
                 args_config: lcli.command.wrappers.ArgsConfig
-            """
-        )
+            """)
     )
 
 
@@ -68,7 +65,7 @@ def test_fire_mode_propagates_configured_exit_codes(
     env["HOME"] = str(tmp_path)
     env["PYTHONPATH"] = os.pathsep.join((str(tmp_path), str(SRC)))
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed arguments.
         [sys.executable, "-m", "lcli", "-d", "demo", subcommand],
         cwd=tmp_path,
         env=env,

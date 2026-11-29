@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set
+from collections.abc import Sequence
+from typing import Any
 
 from .model import (
     ADR_ID_RE,
@@ -27,7 +28,6 @@ from .model import (
 from .parser import fence_mask
 from .seal import compute_digest
 
-
 PLACEHOLDER_RE = re.compile(r"\{\{[^{}]*\}\}|\bTBD\b|\bTODO:|\bFIXME\b|\?\?\?")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
 
@@ -35,7 +35,7 @@ INLINE_CODE_RE = re.compile(r"`[^`]*`")
 class _Reporter:
     def __init__(self, document: Document) -> None:
         self.path = document.path.as_posix()
-        self.issues: List[Issue] = []
+        self.issues: list[Issue] = []
 
     def error(self, line: int, message: str) -> None:
         self.issues.append(Issue("error", self.path, line, message))
@@ -47,7 +47,7 @@ class _Reporter:
         (self.error if strict else self.warning)(line, message)
 
 
-def validate_repo(repo: Repo) -> List[Issue]:
+def validate_repo(repo: Repo) -> list[Issue]:
     issues = list(repo.load_issues)
     for document in repo.documents:
         issues.extend(validate_document(repo, document))
@@ -57,7 +57,7 @@ def validate_repo(repo: Repo) -> List[Issue]:
 
 def validate_document(
     repo: Repo, document: Document, approving: bool = False
-) -> List[Issue]:
+) -> list[Issue]:
     """Validate one document.
 
     With approving=True the document is checked as if it were being approved now:
@@ -104,7 +104,7 @@ def _check_front_matter(document: Document, reporter: _Reporter) -> None:
             f"invalid status '{document.status}' (allowed: {', '.join(statuses)})",
         )
 
-    dates: Dict[str, dt.date] = {}
+    dates: dict[str, dt.date] = {}
     for key in ("created", "updated"):
         value = front.get(key)
         parsed = _as_date(value)
@@ -159,7 +159,8 @@ def _validate_plan(
         elif adr.status in ("deprecated", "superseded") and not approving:
             reporter.warning(
                 line,
-                f"{adr_id} is '{adr.status}': the plan's remaining tasks are on hold until "
+                f"{adr_id} is '{adr.status}': the plan's remaining tasks are on hold "
+                "until "
                 "a human amends the plan to rely on accepted ADRs",
             )
         else:
@@ -185,7 +186,8 @@ def _validate_plan(
         elif status == "approved" and other.status not in ("approved", "done"):
             reporter.error(
                 line,
-                f"depends on {dependency}, which is '{other.status}' (approve it first)",
+                f"depends on {dependency}, which is '{other.status}' "
+                "(approve it first)",
             )
 
     if status in ("draft", "review"):
@@ -193,8 +195,9 @@ def _validate_plan(
         if started:
             reporter.warning(
                 _front_line(plan, "status"),
-                "plan is not approved but these tasks are not 'todo' (expected only while "
-                "amending a previously approved plan): " + ", ".join(started),
+                "plan is not approved but these tasks are not 'todo' "
+                "(expected only while amending a previously approved plan): "
+                + ", ".join(started),
             )
     if status == "done":
         unfinished = [task.id for task in plan.tasks if task.status != "done"]
@@ -234,7 +237,8 @@ def _validate_task(
     if task.status not in TASK_STATUSES:
         reporter.error(
             task.line,
-            f"{task.id}: invalid status '{task.status}' (allowed: {', '.join(TASK_STATUSES)})",
+            f"{task.id}: invalid status '{task.status}' "
+            f"(allowed: {', '.join(TASK_STATUSES)})",
         )
     for key in ("agent", "blocked_reason"):
         if task.meta.get(key) is not None and not isinstance(task.meta[key], str):
@@ -242,7 +246,8 @@ def _validate_task(
     if task.agent not in repo.agents:
         reporter.error(
             task.line,
-            f"{task.id}: unknown agent '{task.agent}' (no .github/agents/{task.agent}.agent.md)",
+            f"{task.id}: unknown agent '{task.agent}' "
+            f"(no .github/agents/{task.agent}.agent.md)",
         )
     if "depends_on" in task.meta and not isinstance(task.meta["depends_on"], list):
         reporter.error(task.line, f"{task.id}: 'depends_on' must be a list")
@@ -359,13 +364,15 @@ def _check_approval(
         if approval is not None:
             reporter.warning(
                 line,
-                "stale 'approval' block on an unapproved document (remove it or re-approve)",
+                "stale 'approval' block on an unapproved document "
+                "(remove it or re-approve)",
             )
         return
     if not isinstance(approval, dict):
         reporter.error(
             _front_line(document, "status"),
-            f"status '{document.status}' requires an approval seal; an approver must run: "
+            f"status '{document.status}' requires an approval seal; "
+            "an approver must run: "
             f"make specs-approve ID={document.id} BY=<github-handle>",
         )
         return
@@ -373,7 +380,8 @@ def _check_approval(
     if approver not in repo.approvers:
         reporter.error(
             line,
-            f"approval.by '{approver}' is not an approver listed in {CONFIG_FILE.as_posix()}",
+            f"approval.by '{approver}' is not an approver listed in "
+            f"{CONFIG_FILE.as_posix()}",
         )
     if _as_date(approval.get("date")) is None:
         reporter.error(line, "approval.date must be an ISO date (YYYY-MM-DD)")
@@ -382,19 +390,19 @@ def _check_approval(
     if sealed != actual:
         reporter.error(
             line,
-            "content changed after approval (sealed digest does not match). Revert the "
-            "change, or have an approver review it and re-approve: "
+            "content changed after approval (sealed digest does not match). "
+            "Revert the change, or have an approver review it and re-approve: "
             f"make specs-approve ID={document.id} BY=<github-handle>",
         )
 
 
-def _cycle_issues(repo: Repo) -> List[Issue]:
+def _cycle_issues(repo: Repo) -> list[Issue]:
     """Report cycles in the combined execution graph of tasks and plans.
 
-    A task waits for its `depends_on` tasks and for the plans its plan depends on. A plan
-    is done when all of its tasks are, so cycles can run through both kinds of node.
+    A task waits for its `depends_on` tasks and its plan's dependencies. A plan is done
+    when all its tasks are, so cycles can pass through both kinds of node.
     """
-    graph: Dict[str, List[str]] = {}
+    graph: dict[str, list[str]] = {}
     for plan_id, plan in repo.plans.items():
         prerequisites = [
             other
@@ -411,8 +419,8 @@ def _cycle_issues(repo: Repo) -> List[Issue]:
                     if dependency in repo.tasks
                 ] + prerequisites
 
-    issues: List[Issue] = []
-    reported: Set[FrozenSet[str]] = set()
+    issues: list[Issue] = []
+    reported: set[frozenset[str]] = set()
     for cycle in _find_cycles(graph):
         if frozenset(cycle) in reported:
             continue
@@ -434,11 +442,11 @@ def _cycle_issues(repo: Repo) -> List[Issue]:
     return issues
 
 
-def _find_cycles(graph: Dict[str, List[str]]) -> List[List[str]]:
+def _find_cycles(graph: dict[str, list[str]]) -> list[list[str]]:
     visiting, done = set(), set()
-    cycles: List[List[str]] = []
+    cycles: list[list[str]] = []
 
-    def visit(node: str, stack: List[str]) -> None:
+    def visit(node: str, stack: list[str]) -> None:
         visiting.add(node)
         stack.append(node)
         for successor in graph.get(node, []):
@@ -467,7 +475,7 @@ def _front_line(document: Document, key: str) -> int:
     return 1
 
 
-def _as_date(value: Any) -> Optional[dt.date]:
+def _as_date(value: Any) -> dt.date | None:
     if isinstance(value, dt.datetime):
         return value.date()
     if isinstance(value, dt.date):

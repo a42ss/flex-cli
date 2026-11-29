@@ -4,11 +4,10 @@ from typing import Generic, TypeVar
 
 from ..application import ApplicationBootstrap
 
-
 T = TypeVar("T")
 
 
-class ApplicationResultInterface(ABC):
+class ApplicationResultInterface:
     pass
 
 

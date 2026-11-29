@@ -2,7 +2,7 @@ from .. import Config
 from ..exception import ConfigException
 
 
-class ConfigReader(object):
+class ConfigReader:
     """
     Read the configuration from the files, this is the base functionality
     """

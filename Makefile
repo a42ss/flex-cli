@@ -1,194 +1,106 @@
-#!make
-$(shell touch .env)
-include .env
-
-NAME := flex_cli
 COVERAGE_PERCENTAGE := 63
-
-SYSTEM_PYTHON = $(shell command -v python3 2> /dev/null)
-
-RM = rm
-PRJ_DIR = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-VENV ?= $(PRJ_DIR)venv
-POETRY ?= $(VENV)/bin/poetry
-PYTHON ?= $(VENV)/bin/python
-INSTALL_FLAG := $(VENV)/.install.$(NAME)
-
-VERSION := $(VERSION_OVERWRITE)
-VERSION := $(if $(VERSION),$(VERSION),$(shell $(POETRY) run python bin/print_version.py))
+VERSION = $(shell uv run python -c "from importlib.metadata import version; print(version('flex-cli'))")
+IMAGE ?= flex-cli:local
+JENKINS_TEST_IMAGE := gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
 
 .DEFAULT_GOAL := help
 
-.PHONY: help
+.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package release-check jenkins-check
 help:
-	@echo "Please use 'make <target>' where <target> is one of"
-	@echo ""
-	@echo "  install     install packages and prepare environment"
-	@echo "  update      update packages all packages at the latest supported version"
-	@echo "  clean       remove all temporary files"
-	@echo "  lint        run the code linters"
-	@echo "  format      reformat code"
-	@echo "  test        run all the tests"
-	@echo "  build       update the version, build the binaries, create the, git tag"
-	@echo "  publish     publish the binaries"
-	@echo ""
-	@echo "Spec-driven development (docs/development/ai-workflow.md):"
-	@echo "  specs-check    validate plans and ADRs"
-	@echo "  specs-list     list plans and ADRs with status and progress"
-	@echo "  specs-next     show the next ready task [PLAN=PLAN-NNNN]"
-	@echo "  specs-show     show a task brief, plan or ADR: ID=<id>"
-	@echo "  specs-task     change a task status: ID=<task> STATUS=<status> [REASON=\"...\"]"
-	@echo "  specs-new      scaffold a draft: KIND=<plan|adr> TITLE=\"...\""
-	@echo "  specs-approve  HUMANS ONLY - approve and seal a spec: ID=<id> BY=<github-handle>"
-	@echo ""
-	@echo "Check the Makefile to know exactly what each target is doing."
+	@echo "Available targets:"
+	@echo "  help         list available targets"
+	@echo "  setup        sync all uv dependency groups"
+	@echo "  test         run pytest with coverage reports and the 63% floor"
+	@echo "  lint         run Ruff, mypy and Bandit"
+	@echo "  format       apply Ruff import sorting and formatting"
+	@echo "  typecheck    run mypy"
+	@echo "  security     run Bandit"
+	@echo "  check        run tests, lint and spec validation"
+	@echo "  build        build the wheel and source distribution"
+	@echo "  docs         build the documentation site"
+	@echo "  docker-build build the local Docker image (flex-cli:local)"
+	@echo "  docker-test  run offline smoke tests for IMAGE=$(IMAGE)"
+	@echo "  docker-package build and verify portable images for both architectures"
+	@echo "  release-check validate a v-prefixed tag against the project version"
+	@echo "  jenkins-check run Jenkinsfile contract tests in the pinned Gradle/JDK container"
+	@echo "  clean        remove generated environments and build/test output"
+	@echo "  specs-check  validate plans and ADRs"
+	@echo "  specs-list   list plans and ADRs with status and progress"
+	@echo "  specs-next   show the next ready task [PLAN=PLAN-NNNN]"
+	@echo "  specs-show   show a task brief, plan or ADR: ID=<id>"
+	@echo "  specs-task   change a task status: ID=<task> STATUS=<status> [REASON=\"...\"]"
+	@echo "  specs-new    scaffold a draft: KIND=<plan|adr> TITLE=\"...\""
+	@echo "  specs-approve HUMANS ONLY: ID=<id> BY=<github-handle>"
 
-$(VENV):
-	@echo Create virtual environment in $(VENV)
-	@if [ -z $(SYSTEM_PYTHON) ]; then echo "Python 3 could not be found."; exit 2; fi
-	$(SYSTEM_PYTHON) -m venv $(VENV)
+setup:
+	uv sync --all-groups
 
-$(PYTHON): $(VENV)
+test: setup
+	uv run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli
 
-$(POETRY):
-	@echo Install poetry in $(VENV)
-	$(PYTHON) -m pip install -r requirements/poetry.txt
+lint: setup
+	uv run ruff check src tools
+	uv run ruff format --check src tools
+	uv run mypy
+	uv run bandit -r src tools -c pyproject.toml
 
-.PHONY: install
-install: $(INSTALL_FLAG)
-$(INSTALL_FLAG): $(VENV) $(PYTHON) poetry.lock $(POETRY)
-	@echo Poetry install all requirements in $(VENV)
-	$(POETRY) install
-	touch $(INSTALL_FLAG)
+format: setup
+	uv run ruff check --select I --fix src tools
+	uv run ruff format src tools
 
-.PHONY: install_all
-install_all: $(VENV) $(PYTHON) poetry.lock $(POETRY)
-	@echo Poetry install all groups requirements in $(VENV)
-	$(POETRY) install --with=test --with=docs --with=build --with=poetry --all-extras
-	touch $(INSTALL_FLAG)
+typecheck: setup
+	uv run mypy
 
-.PHONY: install_for_user
-install_for_user:
-	./install -u
+security: setup
+	uv run bandit -r src tools -c pyproject.toml
 
-.PHONY: install_for_system
-install_for_system:
-	./install
+check: test lint specs-check
 
-.PHONY: update
-update: $(VENV) $(POETRY) pyproject.toml
-	@echo Poetry install all requirements in $(VENV)
-	$(POETRY) update
+build: setup
+	@echo "Building flex-cli $(VERSION)"
+	uv build
 
-.PHONY: test
-test: $(VENV) $(POETRY)
-	@echo POETRY: test
-	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov flex_cli --cov flex_framework --cov lcli
+docs: setup
+	uv run sphinx-build -b html docs/source docs/build
 
-uninstall: $(VENV)
-	$(VENV)/bin/pip uninstall -y $(NAME)
+docker-build:
+	docker build -t flex-cli:local .
 
-.PHONY: build
-build: $(VENV) $(POETRY) install
-	@echo POETRY: Build $(VERSION)
-	$(POETRY) version $(VERSION)
-	$(POETRY) run python -c "from pathlib import Path; p=Path('src/lcli/__init__.py'); lines=p.read_text().splitlines(keepends=True); p.write_text(''.join('__version__: str = \"$(VERSION)\"\\n' if line.startswith('__version__') else line for line in lines))"
-	$(POETRY) build
+docker-test:
+	docker run --rm --network none --entrypoint /bin/sh "$(IMAGE)" -ec 'test "$$(id -u)" -ne 0 && test -w "$$HOME" && test -w /workspace && flex-cli --version && lcli -- --help && fcli -- --help && ansible-playbook --version'
 
-.PHONY: create_version
-create_version: $(VENV) $(POETRY) install test lint build
-	@echo POETRY: Create version $(VERSION)
-	git add src/lcli/__init__.py pyproject.toml poetry.lock
-	git commit -m "Bumping version to $(VERSION)" && true
-	git push origin
-	git tag $(VERSION)
-	git push origin $(VERSION)
-	@echo POETRY: Publish $(VERSION) on testpypi
-	$(POETRY) publish --username="$(PYPI_TEST_USERNAME)" --password="$(PYPI_TEST_PASSWORD)" --repository="$(PYPI_TEST_REPOSITORY)"
-	@echo POETRY: Create version done $(VERSION)
+jenkins-check:
+	docker run --rm \
+		--volume "$(CURDIR)/.jenkins:/workspace:ro" \
+		--workdir /workspace/tests \
+		"$(JENKINS_TEST_IMAGE)" \
+		gradle --no-daemon --project-cache-dir /tmp/gradle-project-cache test
 
-.PHONY: publish
-publish: $(VENV) $(POETRY) install test lint build create_version
-	@echo POETRY: publish $(VERSION)
-	$(POETRY) publish --username="$(PYPI_USERNAME)" --password="$(PYPI_PASSWORD)" --repository="$(PYPI_REPOSITORY)"
-	@echo POETRY: publish done $(VERSION)
+docker-package: setup
+	@set -eu; \
+	mkdir -p dist; \
+	for arch in amd64 arm64; do \
+		image="flex-cli:$(VERSION)-linux-$$arch"; \
+		archive="dist/flex-cli-$(VERSION)-linux-$$arch.tar"; \
+		docker buildx build --platform "linux/$$arch" --target runtime \
+			--tag "$$image" --output "type=docker,dest=$$archive" .; \
+		docker load --input "$$archive"; \
+		$(MAKE) --no-print-directory docker-test IMAGE="$$image"; \
+	done; \
+	manifest="dist/flex-cli-$(VERSION)-SHA256SUMS"; \
+	shasum -a 256 dist/flex-cli-$(VERSION)-linux-*.tar > "$$manifest"; \
+	shasum -a 256 --check "$$manifest"
 
-upload_test: $(VENV)
-	$(VENV)/bin/python3 -m twine upload --repository testpypi dist/* --verbose
-	$(RM) -rf dist/*
+release-check:
+	@[ -n "$$RELEASE_TAG" ] || { echo 'usage: make release-check TAG=<v-prefixed-version>'; exit 2; }
+	@uv run python -m tools.release
 
-upload: $(VENV)
-	$(VENV)/bin/python3 -m twine upload dist/* --verbose
-	$(RM) -rf dist/*
-
-.PHONY: freeze
-freeze: $(VENV) $(POETRY)
-	@echo POETRY: export dependencies in txt files
-	$(POETRY) export --without-hashes -f requirements.txt -o requirements/binary.txt
-	$(POETRY) export --without-hashes -f requirements.txt -o requirements.txt
-	$(POETRY) export --without-hashes --only dev > requirements/dev.txt
-	$(POETRY) export --without-hashes --only docs > requirements/docs.txt
-	$(POETRY) export --without-hashes --only build > requirements/build.txt
-	$(POETRY) export --without-hashes --only test > requirements/test.txt
-	$(POETRY) export --without-hashes --only poetry > requirements/poetry.txt
-
-.PHONY: dependency
-dependency:
-	$(POETRY) -m poetry show --no-dev --tree
-
-.PHONY: lint
-lint: $(INSTALL_FLAG)
-	@echo POETRY: Start lint check
-	@echo POETRY: isort
-	$(POETRY) run isort --profile=black --lines-after-imports=2 --check-only ./src --virtual-env=$(VENV)
-	@echo POETRY: black
-	$(POETRY) run black --check ./src --diff
-	@echo POETRY: flake8
-	$(POETRY) run flake8 --ignore=W503,E501,E203 ./src
-	@echo POETRY: mypy
-	$(POETRY) run mypy ./src/ --ignore-missing-imports
-	@echo POETRY: bandit
-	$(POETRY) run bandit -r ./src -c pyproject.toml
-	@echo POETRY: Done the lint check
-
-.PHONY: lint_fix
-lint_fix: $(INSTALL_FLAG)
-	@echo POETRY: Start lint fix
-	@echo POETRY: isort
-	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	@echo POETRY: black
-	$(POETRY) run black ./src
-	@echo POETRY: flake8
-	$(POETRY) run flake8 --ignore=W503,E501,E203 ./src
-	@echo POETRY: mypy
-	$(POETRY) run mypy ./src --ignore-missing-imports
-	@echo POETRY: bandit
-	$(POETRY) run bandit -r ./src -c pyproject.toml
-	@echo POETRY: Done the lint check
-
-.PHONY: format
-format: $(INSTALL_FLAG)
-	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	$(POETRY) run black ./src
-
-.PHONY: clean
 clean:
-	@echo Clean all
-	$(POETRY) env remove --all
-	$(PYTHON) -m pip uninstall -y poetry
-	$(RM) -rf $(VENV) .coverage .mypy_cache build/* dist/* .pytest_cache htmlcov coverage.xml
-	find . -type d -name "__pycache__" | xargs rm -rf {};
+	rm -rf .venv .coverage .mypy_cache build dist .pytest_cache htmlcov coverage.xml docs/build
+	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 # Spec-driven development: see docs/development/ai-workflow.md.
-# specctl needs PyYAML; prefer the project environment, then uv, then the system python3.
-UV := $(shell command -v uv 2> /dev/null)
-ifneq ($(wildcard $(POETRY)),)
-SPECCTL ?= $(POETRY) run python -m tools.specctl
-else ifneq ($(UV),)
-SPECCTL ?= $(UV) run --no-project --with pyyaml python -m tools.specctl
-else
-SPECCTL ?= python3 -m tools.specctl
-endif
+SPECCTL ?= uv run --no-project --with pyyaml python -m tools.specctl
 
 # Arguments reach specctl through the environment, unexpanded: `$`, backticks and quotes in
 # values such as REASON or TITLE are never interpreted by make or the shell.
@@ -199,6 +111,7 @@ export SPECS_KIND := $(value KIND)
 export SPECS_TITLE := $(value TITLE)
 export SPECS_BY := $(value BY)
 export SPECS_PLAN := $(value PLAN)
+export RELEASE_TAG := $(value TAG)
 
 .PHONY: specs-check specs-list specs-next specs-show specs-task specs-new specs-approve
 specs-check:

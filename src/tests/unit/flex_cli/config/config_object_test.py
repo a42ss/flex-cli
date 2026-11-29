@@ -66,7 +66,7 @@ class VerifyMergeDictTest(unittest.TestCase):
                 {"test": []},
             ],
         }
-        for test_name, test in tests.items():
+        for _, test in tests.items():
             dict1 = test[0]
             dict2 = test[1]
             with self.assertRaises(InvalidConfigurationMergeParams) as context:

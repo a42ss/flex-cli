@@ -13,7 +13,7 @@ merge. The rationale is in
 | `planner` agent | `.github/agents/planner.agent.md` | Drafts plans and ADRs, critiques specs. Never writes code, never approves |
 | `implementer` agent | `.github/agents/implementer.agent.md` | Implements the next ready task of an approved plan, with tests, one commit per task |
 | `reviewer` agent | `.github/agents/reviewer.agent.md` | Read-only review of a task's commits against its acceptance criteria and the ADRs |
-| `specctl` and CI | `tools/specctl`, `.github/workflows/specs.yml` | Enforce spec structure, approval seals, dependency order and the quality gates |
+| `specctl` and CI | `tools/specctl`, `.github/workflows/ci.yml` | Enforce spec structure, approval seals, dependency order and the quality gates |
 
 ## Lifecycle
 
@@ -25,7 +25,7 @@ flowchart LR
   approved -->|make specs-next| impl[implementer:<br/>one task, one commit<br/>on plan/plan-id]
   impl --> rev[reviewer agent and you]
   rev -->|changes needed| impl
-  rev -->|push and pull request| ci[CI: Build, Specs, CodeQL]
+  rev -->|push and pull request| ci[CI: Checks and Tests]
   ci --> merge([You merge])
   impl -->|spec unclear| blocked[Task blocked with reason]
   blocked -->|amend and re-approve| approved
@@ -33,11 +33,11 @@ flowchart LR
 
 ## Quick start
 
-1. **Set up the environment** once per machine. The code needs Python 3.10 or newer; the macOS
+1. **Set up the environment** once per machine. The code needs Python 3.11 or newer; the macOS
    system Python is 3.9.
 
    ```bash
-   make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
+   make setup
    make specs-check
    ```
 
@@ -63,6 +63,21 @@ flowchart LR
 5. **Review.** Select the `reviewer` agent and ask: *"Review the commits on this branch"*. Read
    the diff yourself, then push the `plan/plan-0001` branch, open a pull request (the template
    asks for traceability and evidence) and merge when CI is green.
+
+## Workflow validation
+
+Use the official [actionlint 1.7.12 release](https://github.com/rhysd/actionlint/releases/tag/v1.7.12)
+to validate GitHub Actions workflows. It is a Go binary, not a Python package runnable through
+uv. On macOS, install it with Homebrew:
+
+```bash
+brew install actionlint
+```
+
+For other platforms, download the prebuilt binary from the official release. Verify its
+published checksum or GitHub artifact attestation, put it on `PATH`, and confirm
+`actionlint -version` reports `1.7.12`. Do not ignore deprecated-action findings or disable
+validator checks.
 
 ## Spec format
 
@@ -180,6 +195,7 @@ failure shows up as make's own exit code 2.
 | A reviewer finds problems in a finished task | The implementer fixes them in a follow-up commit `<TASK-ID>: address review feedback`. Only a task that must be redone is reopened (`STATUS=in-progress`); that also reopens a `done` plan |
 | A task is `blocked` | Read its `blocked_reason` (`make specs-show ID=...`). Amend and re-approve the plan, then `make specs-task ID=... STATUS=todo` |
 | An accepted decision is wrong | Write a new ADR with `supersedes: [ADR-NNNN]`; set the old one to `superseded` with `superseded_by`. Then amend the plans that relied on it |
+| A quality-gate policy needs to change | First verify the measurement uses the canonical test command and includes subprocess coverage. A human must update any conflicting agent rule, draft a successor ADR for the accepted policy, and amend and reapprove affected plans. Until then, agents keep the existing gate; they must not lower a threshold just to make a check pass |
 | A plan is no longer wanted | Set `status: abandoned` and explain why in its Context section |
 
 ## Guardrails and what enforces them
@@ -214,8 +230,8 @@ listed approver.
 | `content changed after approval` | Revert the unintended edit, or amend and re-approve the spec |
 | `No ready task` | Read the reasons it prints: no approved plans, a blocked task, a prerequisite plan not done, a deprecated or superseded ADR, or validation errors |
 | `unknown agent '<name>'` | Create `.github/agents/<name>.agent.md`, or fix the task's `agent:` |
-| `make: .../venv/bin/poetry: Command not found` printed by every make target | Harmless until you run `make install_all`; PLAN-0002 removes it |
-| `ModuleNotFoundError: yaml` from specctl | Run `make install_all`, or install `uv` (the Makefile falls back to `uv run --with pyyaml`) |
+| A Make target reports `uv: command not found` | Install uv using the instructions in the [README](../../README.md) |
+| `ModuleNotFoundError: yaml` from specctl | Install uv; the spec targets provide PyYAML through uv |
 
 ## Extending the workflow
 

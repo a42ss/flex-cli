@@ -31,8 +31,10 @@ This project is built by AI agents from **human-curated, human-approved specific
 4. **Stay in scope.** Do what the task and its acceptance criteria require, nothing more: no
    drive-by refactors, renames, dependency bumps or reformatting of unrelated files. Put follow-up
    ideas in your final summary.
-5. **One task, one commit** on the plan branch `plan/<plan-id-lowercase>` (for example
-   `plan/plan-0001`), never on `main`. Commit message: `<TASK-ID>: <task title>`.
+5. **Focused commits.** Tasks may use multiple focused commits. Tests must pass after each
+   implementation commit; all required gates must pass before marking the task done. Work on
+   the plan branch `plan/<plan-id-lowercase>` (for example `plan/plan-0001`), never on `main`.
+   Commit message: `<TASK-ID>: <task title>`.
 6. **No external side effects** unless the user explicitly asks: don't push, open pull requests,
    publish packages, create tags or releases, or change GitHub settings.
 7. **Protect secrets and gates.** Never read, print or commit secrets (`.env`, tokens). Never
@@ -66,35 +68,43 @@ depends on it.
 
 ## Repository map
 
-| Path | What it is |
-| --- | --- |
-| `src/lcli/` | `lcli` / `fcli` CLI: Fire mode and interactive (`cmd`) mode over YAML command configs (`src/lcli/config/`, schema `src/lcli/config/schema/commands.json`) |
-| `src/flex_cli/` | `flex-cli` entry point and handlers (bash emulator, shell proxy, standalone executable) |
-| `src/flex_framework/` | Framework: pinject DI (`object_manager.py`), config model/merge/readers (`config/`), console input and handler router (`console/`), logging, shell emulation (`shell/`, including `.bashrc` and the proxy scripts) |
-| `src/flex_ansible/` | Optional Ansible integration (`ansible` extra) |
-| `src/tests/` | Tests (pytest runner) |
-| `bin/` | Example and developer entry scripts |
-| `tools/specctl/` | Spec validator and workflow CLI, with tests in `tools/specctl/tests/` |
-| `docs/plans/`, `docs/architecture/` | Plans, architecture overview, ADRs (`decisions/`) |
-| `docs/templates/`, `docs/specs.config.yaml` | Spec templates and approval policy |
-| `docs/roadmap.md`, `docs/reviews/` | Roadmap and project reviews |
-| `docs/source/` | Sphinx documentation site |
+| Path                                        | What it is                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lcli/`                                 | `lcli` / `fcli` CLI: Fire mode and interactive (`cmd`) mode over YAML command configs (`src/lcli/config/`, schema `src/lcli/config/schema/commands.json`)                                                          |
+| `src/flex_cli/`                             | `flex-cli` entry point and handlers (bash emulator, shell proxy, standalone executable)                                                                                                                            |
+| `src/flex_framework/`                       | Framework: pinject DI (`object_manager.py`), config model/merge/readers (`config/`), console input and handler router (`console/`), logging, shell emulation (`shell/`, including `.bashrc` and the proxy scripts) |
+| `src/flex_ansible/`                         | Optional Ansible integration (`ansible` extra)                                                                                                                                                                     |
+| `src/tests/`                                | Tests (pytest runner)                                                                                                                                                                                              |
+| `bin/`                                      | Example and developer entry scripts                                                                                                                                                                                |
+| `tools/specctl/`                            | Spec validator and workflow CLI, with tests in `tools/specctl/tests/`                                                                                                                                              |
+| `docs/plans/`, `docs/architecture/`         | Plans, architecture overview, ADRs (`decisions/`)                                                                                                                                                                  |
+| `docs/templates/`, `docs/specs.config.yaml` | Spec templates and approval policy                                                                                                                                                                                 |
+| `docs/roadmap.md`, `docs/reviews/`          | Roadmap and project reviews                                                                                                                                                                                        |
+| `docs/source/`                              | Sphinx documentation site                                                                                                                                                                                          |
 
 Architecture overview: [docs/architecture/overview.md](docs/architecture/overview.md).
 
 ## Environment and commands (verified)
 
-- The code needs **Python 3.10 or newer** (3.8 and 3.9 are declared but broken; see PLAN-0001).
-  On macOS the system `python3` is 3.9, so pass a newer interpreter during setup.
-- Setup: `make install_all SYSTEM_PYTHON="$(uv python find 3.12)"` (any Python 3.10+ path works).
-  This creates `venv/` (Poetry 1.6.1 only) and a Poetry-managed virtualenv with all dependency
-  groups. Run project tools with `venv/bin/poetry run <command>`.
-- Tests: `make test`. Single file: `venv/bin/poetry run pytest src/tests/unit/test_lcli.py -q`.
-- Lint, types and security: `make lint` (isort, black, flake8, mypy, bandit on `src/`).
-- Auto-format: `make lint_fix` (`make format` is broken until PLAN-0001-T01).
+- The code needs **Python 3.11 or newer** (see ADR-0003) and `uv`.
+- Setup: `make setup` synchronizes all locked dependency groups.
+- Python-only gates: `make check` runs `make test`, `make lint` and `make specs-check`.
+  Tests use pytest with a 63% coverage floor. For a single test file, run
+  `uv run pytest src/tests/unit/test_lcli.py -q`.
+- Lint, types and security: `make lint` runs Ruff, mypy and Bandit on `src/` and `tools/`.
+- Formatting: `make format`. Build Python distributions with `make build`.
+- Optional Docker checks require Docker Engine and Buildx: `make docker-build`,
+  `make docker-test IMAGE=flex-cli:local` and `make docker-package`.
+- Optional Jenkins contract tests: `make jenkins-check` (Docker required; no Jenkins controller).
+- See the [container guide](docs/development/containers.md), [Jenkins
+  guide](docs/development/jenkins.md) and [release guide](docs/development/releasing.md) for
+  packaging and publishing details.
+- Workflow validation: install the official actionlint 1.7.12 binary for your platform,
+  verify its published checksum or GitHub artifact attestation, and confirm
+  `actionlint -version` reports `1.7.12`; run `actionlint` to check the workflows.
 - Specs: `make specs-check`, `make specs-list`, `make specs-next [PLAN=PLAN-NNNN]`,
   `make specs-show ID=<id>`, `make specs-task ID=<TASK-ID> STATUS=<status> [REASON="..."]`.
-- Run the CLIs from source with `venv/bin/poetry run lcli ...` or `venv/bin/poetry run flex-cli ...`.
+- Run the CLIs from source with `uv run lcli ...` or `uv run flex-cli ...`.
   **Running `flex-cli` without `--help` or `-handler` starts an interactive bash session**, so
   don't run it in non-interactive agent shells.
 - The CLIs write to the home directory (`~/.config/.lcli/`, `~/.flex-cli/log/`). In tests and
@@ -102,18 +112,13 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Known baseline issues
 
-Don't fix these outside their planned tasks (full list:
-[docs/reviews/2026-11-28-baseline-review.md](docs/reviews/2026-11-28-baseline-review.md)):
-
-- `make lint` fails on black formatting of `src/flex_framework/shell/bash.py` (PLAN-0001-T01).
-- `lcli` crashes when the optional `ansible` extra isn't installed (PLAN-0001-T02).
-- The locked linters are old: flake8 5.0.4 can't parse Python 3.12 f-strings, so lint only
-  `src/` with them (PLAN-0002).
-- Test coverage is about 12%.
+The [initial baseline review](docs/reviews/2026-11-28-baseline-review.md) is historical. Its
+optional Ansible startup finding was fixed in PLAN-0001-T02; use current approved task statuses
+to determine whether any historical finding remains open.
 
 ## Coding conventions
 
-- Format with black (88 columns) and isort (`--profile=black --lines-after-imports=2`).
+- Format with `make format` (Black at 88 columns and isort with `--profile=black` default spacing).
 - Type-hint new and changed functions and keep mypy clean.
 - Framework errors derive from `flex_framework.exceptions.FlexException` (with `error_code` and
   `exit_code`); `lcli` errors derive from `lcli.exceptions.LcliException`.
@@ -133,6 +138,6 @@ Don't fix these outside their planned tasks (full list:
 - [ ] `make test` and `make specs-check` pass, and `make lint` passes (before PLAN-0001-T01 is
       done: no new lint failures).
 - [ ] User-facing changes are documented (README.md or docs).
-- [ ] The task is marked done via `make specs-task`, in one commit `<TASK-ID>: <title>` on
-      `plan/<plan-id>`.
+- [ ] The task is marked done via `make specs-task`, with focused commits titled
+      `<TASK-ID>: <title>` on `plan/<plan-id>`. Tests passed after each implementation commit.
 - [ ] The summary lists the verification evidence and any follow-ups.

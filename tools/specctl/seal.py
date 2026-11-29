@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from .model import MUTABLE_FRONT_KEYS, MUTABLE_TASK_KEYS, Document
 
@@ -27,7 +27,7 @@ def compute_digest(document: Document) -> str:
     }
     lines = document.text.split("\n")
 
-    replacements: Dict[int, Tuple[int, str]] = {}
+    replacements: dict[int, tuple[int, str]] = {}
     for task in document.tasks:
         if task.meta_span is None or task.meta_error:
             continue
@@ -39,7 +39,7 @@ def compute_digest(document: Document) -> str:
         }
         replacements[start] = (end, "task-meta " + _canonical_json(immutable))
 
-    body: List[str] = []
+    body: list[str] = []
     index = max(document.front_end_line, 0)
     while index < len(lines):
         if index in replacements:

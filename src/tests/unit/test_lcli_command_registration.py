@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-
 SRC = Path(__file__).parents[2]
 
 
@@ -17,7 +16,7 @@ def _run_lcli(
     env = os.environ.copy()
     env["HOME"] = str(home)
     env["PYTHONPATH"] = os.pathsep.join(str(path) for path in pythonpath)
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed arguments.
         [sys.executable, "-m", "lcli", *args],
         cwd=cwd,
         env=env,
@@ -49,8 +48,7 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
     config_dir = tmp_path / ".lcli"
     config_dir.mkdir()
     (config_dir / "commands.yml").write_text(
-        textwrap.dedent(
-            """\
+        textwrap.dedent("""\
             commands:
               groups:
                 type: group
@@ -60,8 +58,7 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
                     type: cli
                     args:
                       command: "true"
-            """
-        )
+            """)
     )
 
     result = _run_lcli(["-d", "--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])
@@ -79,8 +76,7 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
 def test_ansible_builder_registers_once_with_optional_dependency_stubs(
     tmp_path: Path,
 ) -> None:
-    script = textwrap.dedent(
-        """\
+    script = textwrap.dedent("""\
         import sys
         from types import ModuleType
 
@@ -111,12 +107,11 @@ def test_ansible_builder_registers_once_with_optional_dependency_stubs(
         assert builders.count(SimpleBuilder) == 1
         assert builders.count(WrappersBuilder) == 1
         assert builders.count(AnsibleWrapper._Builder) == 1
-        """
-    )
+        """)
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC)
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed code.
         [sys.executable, "-c", script],
         cwd=tmp_path,
         env=env,
@@ -142,8 +137,7 @@ def test_missing_module_diagnostic_is_written_to_stderr(
 ) -> None:
     sitecustomize = tmp_path / "sitecustomize.py"
     sitecustomize.write_text(
-        textwrap.dedent(
-            """\
+        textwrap.dedent("""\
             import builtins
 
             original_import = builtins.__import__
@@ -157,8 +151,7 @@ def test_missing_module_diagnostic_is_written_to_stderr(
                 return original_import(name, *args, **kwargs)
 
             builtins.__import__ = import_with_missing_dependency
-            """
-        ).format(missing_module, repr(missing_module))
+            """).format(missing_module, repr(missing_module))
     )
 
     result = _run_lcli(["--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])

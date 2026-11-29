@@ -37,13 +37,12 @@ class Fire(AppModeBase):
         if len(remaining_args):
             new_args.append('--args="' + " ".join(remaining_args) + '"')
 
-        if len(new_args) >= 2:
-            if self._app.get_app_code() == new_args[1]:
-                temp_args = new_args[:1]
-                if len(new_args) >= 3:
-                    temp_args += new_args[2:]
-                new_args = temp_args
-                self._command_alias_performed = True
+        if len(new_args) >= 2 and self._app.get_app_code() == new_args[1]:
+            temp_args = new_args[:1]
+            if len(new_args) >= 3:
+                temp_args += new_args[2:]
+            new_args = temp_args
+            self._command_alias_performed = True
 
         sys.argv.clear()
         for arg in new_args:
@@ -67,31 +66,30 @@ class Fire(AppModeBase):
             executable_name = self._app.get_app_code()
 
         result_commands = self.get_available_commands(path)
-        if self._command_alias_performed:
-            if (
-                len(result_commands) == 1
-                and (
-                    type(result_commands) is dict
-                    or type(result_commands) is ManualWrapper
-                )
-                and executable_name in result_commands
-            ):
-                if (
-                    type(result_commands[executable_name]) is dict
-                    or type(result_commands[executable_name]) is ManualWrapper
-                ):
-                    temp_result = ManualWrapper()
-                    temp_result.__doc__ = self._app.get_app_description()
+        if (
+            self._command_alias_performed
+            and len(result_commands) == 1
+            and (
+                type(result_commands) is dict or type(result_commands) is ManualWrapper
+            )
+            and executable_name in result_commands
+            and (
+                type(result_commands[executable_name]) is dict
+                or type(result_commands[executable_name]) is ManualWrapper
+            )
+        ):
+            temp_result = ManualWrapper()
+            temp_result.__doc__ = self._app.get_app_description()
 
-                    for key in result_commands[executable_name]:
-                        temp_result[key] = result_commands[executable_name][key]
-                    result_commands = temp_result
+            for key in result_commands[executable_name]:
+                temp_result[key] = result_commands[executable_name][key]
+            result_commands = temp_result
 
         fire.Fire(result_commands, None, executable_name)
 
     def get_available_commands(self, path: list) -> ManualWrapper:
         """
-        Return the available commands in a given path in order to load just a potion of configs in Fire mode
+        Return available commands in a path to load the relevant Fire configs.
         :param path:
         :return:
         """
@@ -122,8 +120,8 @@ class Fire(AppModeBase):
         self, commands_list: CommandCollection
     ) -> ManualWrapper:
         """
-        Build command objects or references prepared to Fire from a CommandCollection object recursively
-        It is needed because for now it rely on Fire documentation and the object should be prepared and ready to execute
+        Build command objects or references prepared for Fire mode. Fire requires
+        ready-to-execute objects.
 
         :param commands_list:
         :return: dict containing instances of objects in a hierarchy manner

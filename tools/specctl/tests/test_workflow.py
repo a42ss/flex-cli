@@ -10,19 +10,19 @@ import pytest
 from tools.specctl import workflow
 from tools.specctl.cli import main
 from tools.specctl.edits import set_front_lines
-from tools.specctl.model import ADR, PLAN
+from tools.specctl.model import ADR, PLAN, Repo
 from tools.specctl.parser import SpecctlError
 from tools.specctl.rules import validate_repo
 from tools.specctl.workflow import approve, new_document, next_task, set_task_status
 
-from .helpers import REPO_ROOT, adr_text, plan_text
+from .helpers import REPO_ROOT, SpecRepo, adr_text, plan_text
 
 
-def _errors(repo):
+def _errors(repo: Repo) -> list[str]:
     return [issue.message for issue in validate_repo(repo) if issue.is_error]
 
 
-def _approved(spec_repo):
+def _approved(spec_repo: SpecRepo) -> Repo:
     spec_repo.write_adr(adr_text())
     spec_repo.write_plan(plan_text(adrs=["ADR-0001"]))
     approve(spec_repo.load(), "ADR-0001", "alice")
@@ -30,7 +30,9 @@ def _approved(spec_repo):
     return spec_repo.load()
 
 
-def test_approval_requires_an_approver_and_accepted_adrs(spec_repo):
+def test_approval_requires_an_approver_and_accepted_adrs(
+    spec_repo: SpecRepo,
+) -> None:
     spec_repo.write_adr(adr_text())
     spec_repo.write_plan(plan_text(adrs=["ADR-0001"]))
 
@@ -48,7 +50,7 @@ def test_approval_requires_an_approver_and_accepted_adrs(spec_repo):
     assert _errors(repo) == []
 
 
-def test_approval_keeps_human_formatting(spec_repo):
+def test_approval_keeps_human_formatting(spec_repo: SpecRepo) -> None:
     repo = _approved(spec_repo)
     text = (spec_repo.root / repo.plans["PLAN-0001"].path).read_text(encoding="utf-8")
 
@@ -56,7 +58,7 @@ def test_approval_keeps_human_formatting(spec_repo):
     assert "adrs: [ADR-0001]\n" in text
 
 
-def test_changing_sealed_content_is_an_error(spec_repo):
+def test_changing_sealed_content_is_an_error(spec_repo: SpecRepo) -> None:
     repo = _approved(spec_repo)
     path = spec_repo.root / repo.plans["PLAN-0001"].path
     path.write_text(
@@ -72,20 +74,25 @@ def test_changing_sealed_content_is_an_error(spec_repo):
     )
 
 
-def test_next_task_follows_dependencies_and_resumes_work_in_progress(spec_repo):
+def test_next_task_follows_dependencies_and_resumes_work_in_progress(
+    spec_repo: SpecRepo,
+) -> None:
     repo = _approved(spec_repo)
-    assert next_task(repo)[0].id == "PLAN-0001-T01"
+    task, _ = next_task(repo)
+    assert task is not None and task.id == "PLAN-0001-T01"
     with pytest.raises(SpecctlError, match="unfinished task"):
         set_task_status(repo, "PLAN-0001-T02", "in-progress")
 
     set_task_status(spec_repo.load(), "PLAN-0001-T01", "in-progress")
-    assert next_task(spec_repo.load())[0].id == "PLAN-0001-T01"
+    task, _ = next_task(spec_repo.load())
+    assert task is not None and task.id == "PLAN-0001-T01"
 
     set_task_status(spec_repo.load(), "PLAN-0001-T01", "done")
-    assert next_task(spec_repo.load())[0].id == "PLAN-0001-T02"
+    task, _ = next_task(spec_repo.load())
+    assert task is not None and task.id == "PLAN-0001-T02"
 
 
-def test_tasks_of_unapproved_plans_cannot_start(spec_repo):
+def test_tasks_of_unapproved_plans_cannot_start(spec_repo: SpecRepo) -> None:
     spec_repo.write_plan(plan_text(status="review"))
     repo = spec_repo.load()
 
@@ -95,7 +102,9 @@ def test_tasks_of_unapproved_plans_cannot_start(spec_repo):
         set_task_status(repo, "PLAN-0001-T01", "in-progress")
 
 
-def test_blocking_requires_a_reason_and_keeps_the_seal(spec_repo):
+def test_blocking_requires_a_reason_and_keeps_the_seal(
+    spec_repo: SpecRepo,
+) -> None:
     _approved(spec_repo)
     with pytest.raises(SpecctlError, match="reason is required"):
         set_task_status(spec_repo.load(), "PLAN-0001-T01", "blocked")
@@ -113,7 +122,7 @@ def test_blocking_requires_a_reason_and_keeps_the_seal(spec_repo):
     assert spec_repo.load().tasks["PLAN-0001-T01"].blocked_reason is None
 
 
-def test_finishing_the_last_task_completes_the_plan(spec_repo):
+def test_finishing_the_last_task_completes_the_plan(spec_repo: SpecRepo) -> None:
     _approved(spec_repo)
     for task_id in ("PLAN-0001-T01", "PLAN-0001-T02"):
         set_task_status(spec_repo.load(), task_id, "in-progress")
@@ -126,7 +135,9 @@ def test_finishing_the_last_task_completes_the_plan(spec_repo):
     assert next_task(repo)[0] is None
 
 
-def test_reopening_a_done_task_reopens_the_plan_unless_work_depends_on_it(spec_repo):
+def test_reopening_a_done_task_reopens_the_plan_unless_work_depends_on_it(
+    spec_repo: SpecRepo,
+) -> None:
     _approved(spec_repo)
     for task_id in ("PLAN-0001-T01", "PLAN-0001-T02"):
         set_task_status(spec_repo.load(), task_id, "in-progress")
@@ -136,13 +147,16 @@ def test_reopening_a_done_task_reopens_the_plan_unless_work_depends_on_it(spec_r
     repo = spec_repo.load()
     assert "reopened" in messages[-1]
     assert repo.plans["PLAN-0001"].status == "approved"
-    assert next_task(repo)[0].id == "PLAN-0001-T02"
+    task, _ = next_task(repo)
+    assert task is not None and task.id == "PLAN-0001-T02"
     with pytest.raises(SpecctlError, match="cannot reopen PLAN-0001-T01"):
         set_task_status(repo, "PLAN-0001-T01", "todo")
     assert _errors(spec_repo.load()) == []
 
 
-def test_unblocking_removes_a_multiline_reason_completely(spec_repo):
+def test_unblocking_removes_a_multiline_reason_completely(
+    spec_repo: SpecRepo,
+) -> None:
     repo = _approved(spec_repo)
     path = spec_repo.root / repo.plans["PLAN-0001"].path
     path.write_text(
@@ -167,12 +181,14 @@ def test_unblocking_removes_a_multiline_reason_completely(spec_repo):
     assert _errors(repo) == []
 
 
-def test_failed_post_edit_checks_restore_the_file(spec_repo, monkeypatch):
+def test_failed_post_edit_checks_restore_the_file(
+    spec_repo: SpecRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
     repo = _approved(spec_repo)
     path = spec_repo.root / repo.plans["PLAN-0001"].path
     before = path.read_text(encoding="utf-8")
 
-    def explode(*args, **kwargs):
+    def explode(*args: object, **kwargs: object) -> None:
         raise RuntimeError("boom")
 
     monkeypatch.setattr(workflow, "validate_document", explode)
@@ -181,7 +197,7 @@ def test_failed_post_edit_checks_restore_the_file(spec_repo, monkeypatch):
     assert path.read_text(encoding="utf-8") == before
 
 
-def test_superseded_adrs_put_plans_on_hold(spec_repo):
+def test_superseded_adrs_put_plans_on_hold(spec_repo: SpecRepo) -> None:
     repo = _approved(spec_repo)
     spec_repo.write_adr(adr_text("ADR-0002", title="Use better widgets"), slug="better")
     approve(spec_repo.load(), "ADR-0002", "alice")
@@ -203,7 +219,7 @@ def test_superseded_adrs_put_plans_on_hold(spec_repo):
 
 
 @pytest.mark.skipif(shutil.which("make") is None, reason="needs make")
-def test_make_targets_pass_arguments_literally(spec_repo):
+def test_make_targets_pass_arguments_literally(spec_repo: SpecRepo) -> None:
     _approved(spec_repo)
     shutil.copy(REPO_ROOT / "Makefile", spec_repo.root / "Makefile")
     reason = 'Confirm `printf EXECUTED`, $HOME, $(shell echo X) and "it\'s"'
@@ -212,8 +228,8 @@ def test_make_targets_pass_arguments_literally(spec_repo):
         for k, v in os.environ.items()
         if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL")
     }
-    result = subprocess.run(
-        [
+    result = subprocess.run(  # noqa: S603 -- Controlled Makefile fixture uses fixed arguments.
+        [  # noqa: S607 -- The test intentionally resolves make through PATH.
             "make",
             "-s",
             "specs-task",
@@ -234,7 +250,9 @@ def test_make_targets_pass_arguments_literally(spec_repo):
     assert spec_repo.load().tasks["PLAN-0001-T01"].blocked_reason == reason
 
 
-def test_amending_an_approved_plan_keeps_completed_tasks(spec_repo):
+def test_amending_an_approved_plan_keeps_completed_tasks(
+    spec_repo: SpecRepo,
+) -> None:
     repo = _approved(spec_repo)
     set_task_status(repo, "PLAN-0001-T01", "in-progress")
     set_task_status(spec_repo.load(), "PLAN-0001-T01", "done")
@@ -251,10 +269,11 @@ def test_amending_an_approved_plan_keeps_completed_tasks(spec_repo):
     repo = spec_repo.load()
     assert repo.tasks["PLAN-0001-T01"].status == "done"
     assert _errors(repo) == []
-    assert next_task(repo)[0].id == "PLAN-0001-T02"
+    task, _ = next_task(repo)
+    assert task is not None and task.id == "PLAN-0001-T02"
 
 
-def test_plans_wait_for_prerequisite_plans(spec_repo):
+def test_plans_wait_for_prerequisite_plans(spec_repo: SpecRepo) -> None:
     spec_repo.write_plan(plan_text())
     spec_repo.write_plan(
         plan_text(plan_id="PLAN-0002", depends_on=["PLAN-0001"]), slug="next"
@@ -268,7 +287,9 @@ def test_plans_wait_for_prerequisite_plans(spec_repo):
     assert task is None and "waiting for plan(s) to be done: PLAN-0001" in notes[0]
 
 
-def test_new_documents_from_templates_are_valid_drafts(spec_repo):
+def test_new_documents_from_templates_are_valid_drafts(
+    spec_repo: SpecRepo,
+) -> None:
     new_document(spec_repo.load(), PLAN, "Ship: the widget")
     new_document(spec_repo.load(), ADR, "Use widgets")
     path = new_document(spec_repo.load(), ADR, "Use gadgets # carefully")
@@ -283,7 +304,9 @@ def test_new_documents_from_templates_are_valid_drafts(spec_repo):
     assert any("placeholder" in issue.message for issue in issues)
 
 
-def test_cli_exit_codes_and_json_output(spec_repo, capsys):
+def test_cli_exit_codes_and_json_output(
+    spec_repo: SpecRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = str(spec_repo.root)
     assert main(["--root", root, "validate"]) == 0
     assert main(["--root", root, "next"]) == 3

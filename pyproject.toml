@@ -1,138 +1,125 @@
 [build-system]
-requires = ["poetry-core>=1.7,<2"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.poetry]
+[project]
 name = "flex-cli"
 version = "0.3.7"
 description = "Local CLI is an extendable interactive command line tool built in mind with the objective to make the interaction with day to day scripts more user friendly. The scripts you use daily should be easy to maintain, develop and document so you don't need to worry to write long documents on how to use them."
-
 license = "MIT"
-
-authors = [
-    "George Babarus <george.babarus@gmail.com>"
+readme = "README.md"
+requires-python = ">=3.11,<4"
+authors = [{ name = "George Babarus", email = "george.babarus@gmail.com" }]
+keywords = [
+    "cli",
+    "flex",
+    "documentation",
+    "automation",
+    "local",
+    "command",
+    "command-line",
+    "script",
+    "scripts",
+    "command-line-tool",
+    "automation-framework",
+    "flex cli",
+    "flexible",
 ]
 
-readme = 'README.md'  # Markdown files are supported
+dependencies = [
+    "fire>=0.7,<0.8",
+    "pinject>=0.14,<0.15",
+    "prompt-toolkit>=3.0,<4.0",
+    "PyYAML>=6.0,<7.0",
+    "jsonschema>=4.5,<5.0",
+    "pyfiglet>=1.0,<2.0",
+    "blessings>=1.7,<2.0",
+    "python-dotenv>=1.0,<2.0",
+]
 
-repository = "https://github.com/a42ss/flex-cli"
-homepage = "https://github.com/a42ss/flex-cli"
+[project.optional-dependencies]
+ansible = ["ansible>=6.4"]
 
-keywords = ['cli', 'flex', 'documentation', 'automation', 'local', 'command', 'command-line', 'script', 'scripts', 'command-line-tool', 'automation-framework', 'flex cli', 'flexible']
+[project.urls]
+Homepage = "https://github.com/a42ss/flex-cli"
+Repository = "https://github.com/a42ss/flex-cli"
 
+[project.scripts]
+lcli = "lcli.__main__:main"
+flex-cli = "flex_cli.__main__:main"
+fcli = "lcli.__main__:main"
+
+[dependency-groups]
+dev = [
+    "bandit",
+    "build",
+    "coverage[toml]>=6.4.4,<8.0.0",
+    "mypy",
+    "mock",
+    "pipreqs",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "toml",
+    "twine",
+    "types-PyYAML",
+    "packaging>=26.4",
+]
+docs = [
+    "m2r",
+    "recommonmark",
+    "sphinx",
+    "sphinx-rtd-theme",
+    "sphinxcontrib-httpdomain",
+]
+
+[tool.hatch.build.targets.wheel]
 packages = [
-    { include = "lcli", from = "src"  },
-    { include = "flex_cli", from = "src"  },
-    { include = "flex_ansible", from = "src"  },
-    { include = "flex_framework", from = "src"  }
+    "src/lcli",
+    "src/flex_cli",
+    "src/flex_ansible",
+    "src/flex_framework",
 ]
-
-include = [
-    { path = "src/flex_framework/shell/.bashrc", format = ["sdist", "wheel"] },
-    { path = "src/flex_framework/shell/bash_proxy_symlink", format = ["sdist", "wheel"] },
-    { path = "src/flex_framework/shell/bash_alias_symlink", format = ["sdist", "wheel"] },
-    { path = "src/lcli/config/schema/commands.json", format = ["sdist", "wheel"] }
-]
-
-[tool.poetry.dependencies]
-python = ">=3.11,<4.0"
-
-fire = { version = ">=0.4,<0.6" }
-pinject = { version = "^0.14" }
-prompt-toolkit = { version = "^3.0" }
-PyYAML = { version = "^6.0" }
-jsonschema = { version = "^4.5" }
-pyfiglet = { version = "^0.8" }
-blessings = { version = "^1.7" }
-python-dotenv = { version = "^1.0" }
-# pyfiglet 0.8 imports pkg_resources; remove this when PLAN-0002 upgrades pyfiglet.
-setuptools = {version = "^68.2"}
-ansible = { version = "^6.4", optional = true}
-
-[tool.poetry.extras]
-ansible = ["ansible"]
-
-[tool.poetry.dev-dependencies]
-
-[tool.poetry.group.docs]
-optional = true
-
-[tool.poetry.group.docs.dependencies]
-sphinx = "*"
-sphinxcontrib-httpdomain = "*"
-sphinx_rtd_theme = "*"
-recommonmark = "*"
-m2r = "*"
-
-[tool.poetry.group.build]
-optional = true
-
-[tool.poetry.group.build.dependencies]
-poetry = "^1.3"
-poetry2setup = "^1.1.0"
-toml = "*"
-types-PyYAML = "*"
-
-# Build tools
-build = "*"
-twine = "*"
-pipreqs = "*"
-flake8 = "*"
-isort = "*"
-black = "*"
-mypy = "*"
-bandit = "*"
-
-[tool.poetry.group.test]
-optional = true
-
-[tool.poetry.group.test.dependencies]
-pytest = "*"
-pytest-cov = "*"
-mock = "*"
-coverage = {extras = ["toml"], version = ">=6.4.4,<8.0.0"}
-
-[tool.poetry.group.poetry]
-optional = true
-
-[tool.poetry.group.poetry.dependencies]
-poetry = "^1.3"
-poetry2setup = "^1.1.0"
-
-[[tool.poetry.source]]
-name = "testpypi"
-url = "https://test.pypi.org/legacy/"
-priority = "primary"
-
-
-[[tool.poetry.source]]
-name = "PyPI"
-priority = "primary"
 
 [tool.coverage.run]
 relative_files = true
-
-[tool.poetry.scripts]
-lcli = 'lcli.__main__:main'
-flex-cli = 'flex_cli.__main__:main'
-fcli = 'lcli.__main__:main'
-
-[tool.poetry.plugins]
+patch = ["subprocess"]
 
 [tool.bandit]
-exclude = "src/test"
-skips = ["B602", "B605", "B603", "B301", "B403", "B404"]
-
-[virtualenvs]
-create = true
-in-project = true
+exclude_dirs = ["src/tests", "tools/specctl/tests"]
 
 [tool.pytest.ini_options]
 pythonpath = [
   "src"
 ]
 
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+src = ["src", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**/*.py" = ["S101"]
+
 [tool.mypy]
+files = ["src", "tools"]
 explicit_package_bases = true
-exclude = [
-]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tools.specctl", "tools.specctl.*"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true

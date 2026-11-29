@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-from typing import Optional
 
 from .exception import ConfigException
 from .merge import dict_merge
@@ -9,12 +8,12 @@ from .merge import dict_merge
 
 class Config(dict):
     """
-    Base config command for projects, extend to achieve the needed flexible, extensible data object
+    Base project config; extend it to provide flexible, extensible data objects.
     """
 
     _config: dict
 
-    def __init__(self, config_data: Optional[dict] = None):
+    def __init__(self, config_data: dict | None = None):
         super().__init__()
         if config_data is None:
             config_data = {}
@@ -38,7 +37,7 @@ class Config(dict):
         :param property_name:
         :return:
         """
-        if property_name not in self._config.keys():
+        if property_name not in self._config:
             return None
         return self._config[property_name]
 
@@ -51,7 +50,7 @@ class Config(dict):
         """
         if path is None:
             path = []
-        if type(path) == str:
+        if type(path) is str:
             path = path.split("/")
         return path
 
@@ -65,7 +64,7 @@ class Config(dict):
     def get(self, path=None, default=None):
         """
         Return the config found on a given path
-        :param path: can be a string separated by / or list of config codes on the needed path
+        :param path: slash-separated string or list of config codes
         :param default:
         :return: mixed
         """
@@ -79,8 +78,11 @@ class Config(dict):
             else:
                 if default is None:
                     raise ConfigException(
-                        'Requested config path not found "' + current_path + '". '
-                        'The full path was: "' + path + '".'
+                        'Requested config path not found "'
+                        + current_path
+                        + '". The full path was: "'
+                        + path
+                        + '".'
                     )
                 else:
                     return default
@@ -90,7 +92,7 @@ class Config(dict):
             return default
         return config
 
-    def overwrite(self, other_config: "Config") -> "Config":
+    def overwrite(self, other_config: Config) -> Config:
         config_to_merge = other_config.get()
         for k in config_to_merge:
             config_value = config_to_merge[k]

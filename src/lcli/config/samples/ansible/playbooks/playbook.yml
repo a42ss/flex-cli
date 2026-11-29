@@ -10,4 +10,3 @@
   ansible.builtin.import_playbook: playbook.db_servers.yml
   tags:
     - db_servers
-

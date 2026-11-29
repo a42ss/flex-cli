@@ -8,7 +8,7 @@ def setup_logger(name: str, verbosity: int, file: str) -> logging.Logger:
     handler.setLevel(verbosity)
     handler.setFormatter(
         logging.Formatter(
-            "%(asctime)s " "%(levelname)-8s " "%(name)s: %(message)s",
+            "%(asctime)s %(levelname)-8s %(name)s: %(message)s",
             "%Y-%m-%d %H:%M:%S",
         )
     )

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import flex_cli
 
-
 SRC = Path(__file__).parents[2]
 
 
@@ -15,7 +14,7 @@ def _run_flex_cli(tmp_path: Path, *arguments: str) -> subprocess.CompletedProces
     env["HOME"] = str(tmp_path)
     env["PYTHONPATH"] = str(SRC)
 
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603 -- Tests launch the current interpreter and fixed module.
         [sys.executable, "-m", "flex_cli", *arguments],
         cwd=tmp_path,
         env=env,

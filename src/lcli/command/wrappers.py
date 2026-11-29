@@ -6,7 +6,7 @@ from lcli.config import Command
 from lcli.tools.base import BaseTool
 
 
-class BaseCommandWrapperInterface(object):
+class BaseCommandWrapperInterface:
     pass
 
 
@@ -16,9 +16,7 @@ class BashCommandWrapperInterface(BaseCommandWrapperInterface):
 
 class BashCommandWrapper(BaseTool, BashCommandWrapperInterface):
     """
-    Run command from configuration, commands with type wrapper
-    This will consist of executing shell commands on a given directory using configuration, parameters completion and
-    interactive selections of parameters
+    Run configured wrapper commands with parameter completion and prompts.
     """
 
     _command_name: str
@@ -51,7 +49,7 @@ class BashCommandWrapper(BaseTool, BashCommandWrapperInterface):
 
     class _Builder(BaseBuilder):
         """
-        This will be a custom builder for current wrapper, custom ones may be implemented
+        Custom builders may be implemented for this wrapper.
         """
 
         def build(self, command: Command) -> "BashCommandWrapper":

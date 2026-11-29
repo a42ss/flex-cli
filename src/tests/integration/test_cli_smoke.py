@@ -8,7 +8,6 @@ import pytest
 
 import flex_cli
 
-
 SRC = Path(__file__).resolve().parents[2]
 
 
@@ -35,7 +34,7 @@ def test_cli_smoke(
         )
         python_path.insert(0, str(tmp_path))
     env["PYTHONPATH"] = os.pathsep.join(python_path)
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests launch a fixed module with controlled arguments.
         [sys.executable, "-m", module, *arguments],
         cwd=tmp_path,
         env=env,

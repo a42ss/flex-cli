@@ -1,0 +1,25 @@
+plugins {
+    id 'groovy'
+}
+
+repositories {
+    maven {
+        url = uri('https://repo.jenkins-ci.org/public/')
+    }
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'com.lesfurets:jenkins-pipeline-unit:1.31'
+    testImplementation 'org.codehaus.groovy:groovy-all:2.4.21'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+layout.buildDirectory = file('/tmp/jenkins-pipeline-unit-build')
+
+tasks.withType(Test).configureEach {
+    useJUnit()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}

@@ -2,7 +2,7 @@ import datetime
 import errno
 import hashlib
 import os
-import shelve
+import shelve  # nosec B403 # The user-local cache stores safe-loaded configuration data.
 
 from lcli.exceptions import LcliException
 
@@ -11,7 +11,7 @@ class CacheNotFoundException(LcliException):
     pass
 
 
-class Cache(object):
+class Cache:
     lifetime: int
     cache_key: str
 
@@ -36,14 +36,15 @@ class Cache(object):
         self.cache_path = os.path.join(cache_directory, self.cache_key)
 
     def save(self, data):
-        cache = shelve.open(self.cache_path)
-        cache[self.cache_key] = {
-            self.Constants.DATA: data,
-            self.Constants.LIFETIME: self.lifetime,
-            self.Constants.EXPIRE_ON: datetime.datetime.now()
-            + datetime.timedelta(self.lifetime),
-        }
-        cache.close()
+        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded config.  # nosec B301 # User-local cache data is generated from safe-loaded configuration.
+            self.cache_path
+        ) as cache:
+            cache[self.cache_key] = {
+                self.Constants.DATA: data,
+                self.Constants.LIFETIME: self.lifetime,
+                self.Constants.EXPIRE_ON: datetime.datetime.now()
+                + datetime.timedelta(self.lifetime),
+            }
 
     @classmethod
     def generate_cache_key(cls, cache_keys: list) -> str:
@@ -57,19 +58,19 @@ class Cache(object):
 
     def get(self):
         result = None
-        cache = shelve.open(self.cache_path)
-        if self.cache_key in cache:
-            cache_data = cache[self.cache_key]
+        with shelve.open(  # noqa: S301 -- Cache values come from safe-loaded config.  # nosec B301 # User-local cache data is generated from safe-loaded configuration.
+            self.cache_path
+        ) as cache:
+            if self.cache_key in cache:
+                cache_data = cache[self.cache_key]
 
-            if (
-                cache_data[self.Constants.LIFETIME] == 0
-                or cache_data[self.Constants.EXPIRE_ON] > datetime.datetime.now()
-            ):
-                result = cache_data[self.Constants.DATA]
-            else:
-                del cache[self.cache_key]
-
-        cache.close()
+                if (
+                    cache_data[self.Constants.LIFETIME] == 0
+                    or cache_data[self.Constants.EXPIRE_ON] > datetime.datetime.now()
+                ):
+                    result = cache_data[self.Constants.DATA]
+                else:
+                    del cache[self.cache_key]
 
         if result is not None:
             return result

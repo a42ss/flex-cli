@@ -63,7 +63,7 @@ class AnsibleWrapper(BashCommandWrapper, BaseCommandWrapperInterface):
 
     class _Builder(BaseBuilder):
         """
-        This will be a custom builder for current wrapper, custom ones may be implemented
+        Custom builders may be implemented for this wrapper.
         """
 
         command_type: str = "ansible_wrapper"

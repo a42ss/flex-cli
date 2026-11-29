@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
 
 from . import __version__
 from .model import ADR, PLAN, TASK_STATUSES, Repo
@@ -20,7 +20,6 @@ from .workflow import (
     set_task_status,
     task_brief,
 )
-
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -36,7 +35,8 @@ def _cmd_validate(repo: Repo, args: argparse.Namespace) -> int:
     plans, adrs = len(repo.plans), len(repo.adrs)
     if errors:
         print(
-            f"FAILED: {errors} error(s), {warnings} warning(s) in {plans} plan(s) and {adrs} ADR(s)"
+            f"FAILED: {errors} error(s), {warnings} warning(s) in "
+            f"{plans} plan(s) and {adrs} ADR(s)"
         )
         return EXIT_FAILED
     print(f"OK: {plans} plan(s) and {adrs} ADR(s) valid, {warnings} warning(s)")
@@ -170,7 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-COMMANDS: Dict[str, Callable[[Repo, argparse.Namespace], int]] = {
+COMMANDS: dict[str, Callable[[Repo, argparse.Namespace], int]] = {
     "validate": _cmd_validate,
     "list": _cmd_list,
     "next": _cmd_next,
@@ -181,7 +181,7 @@ COMMANDS: Dict[str, Callable[[Repo, argparse.Namespace], int]] = {
 }
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         root = args.root.resolve() if args.root else find_root(Path.cwd())

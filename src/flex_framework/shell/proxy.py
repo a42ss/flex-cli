@@ -1,6 +1,6 @@
 import os
 import shlex
-import subprocess
+import subprocess  # nosec B404 # This module implements a shell proxy.
 import sys
 
 import pinject
@@ -52,9 +52,9 @@ class SimpleShellProxy:
             if len(arguments):
                 command += " " + " ".join(arguments)
         try:
-            return subprocess.call(
+            return subprocess.call(  # noqa: S602 -- Required shell syntax.  # nosec B602 # The proxy interprets user-entered shell commands.
                 command,
-                shell=True,
+                shell=True,  # noqa: S602 -- This proxy intentionally executes shell commands.
                 env=self.env,
                 executable=self.env.get("SHELL"),
                 cwd=cwd,

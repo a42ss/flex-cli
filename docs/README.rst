@@ -5,7 +5,7 @@
 Introduction
 ============
 
-Local development productivity tools meant to smooth and ease developers day to day work. 
+Local development productivity tools meant to smooth and ease developers day to day work.
 It is meant to be cross-platform but for now is tested using MacOs and Ubuntu
 
 This are few examples
@@ -13,7 +13,7 @@ This are few examples
 
 
 * unified command line interfaces for multiple cli tools
-* 
+*
   interactive command line mode
 
 
@@ -21,13 +21,13 @@ This are few examples
   * also allow extending the existing cli tools with auto-completion, input enhanced wizard or description
   * allow switching between command namespaces in the same terminal
 
-* 
+*
   Implement custom CLI tools using Python, fully integrate with all LCLI tool features:
 
 
   * just write some code class or function and configure them to be wired in application
 
-* 
+*
   use Fire to auto document Python objects, so all you should do is to focus on business logic
 
 Features
@@ -37,7 +37,7 @@ Fire mode
 ---------
 
 In fire mode the application allow user to configure a hierarchy of objects that fit its needs for various project.
-The user can navigate and execute the hierarchy using Fire library by Google. 
+The user can navigate and execute the hierarchy using Fire library by Google.
 "Python Fire is a library for automatically generating command line interfaces (CLIs) from absolutely any Python object."
 https://github.com/google/python-fire
 
@@ -62,8 +62,8 @@ Install from source
    invoke install
    #from project root directory
    ./install
-   #or 
-   python3 -m pip install -r requirements.txt
+   #or
+   uv sync --all-groups
    python3 -m pip install . --user
 
 Software dependencies
@@ -86,7 +86,7 @@ Latest releases
 ---------------
 
 
-* V-0.2.2 - First released version. 
+* V-0.2.2 - First released version.
 
 API references
 --------------
@@ -150,4 +150,3 @@ Useful links
 * https://stackoverflow.com/questions/3262569/validating-a-yaml-document-in-python
 * https://github.com/oclif/oclif#-cli-types
 * https://medium.com/the-z/getting-started-with-oclif-by-creating-a-todo-cli-app-b3a2649adbcf
-

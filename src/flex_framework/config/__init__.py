@@ -7,7 +7,6 @@ from .exception import ConfigException
 from .merge import dict_merge
 from .model import Config
 
-
 __all__ = ["Config", "ConfigException", "Deployment", "ObjectManagerSpec", "dict_merge"]
 
 
