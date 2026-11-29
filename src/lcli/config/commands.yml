@@ -1,6 +1,6 @@
 app_code: lcli
 app_welcome_message: |
-  Welcome to Local CLI interactive mode. 
+  Welcome to Local CLI interactive mode.
   Type ? to show the help&shortcut menu
 app_doc_header: "Local CLI - interactive commands (type help <topic>):"
 app_help_message: |
@@ -17,7 +17,7 @@ app_help_message: |
 app_space_separator: "\n\n"
 
 app_description: |
-  The main purpose of this cli tool is to allow easy access and documentation to existing or new scripts for day to day work. 
+  The main purpose of this cli tool is to allow easy access and documentation to existing or new scripts for day to day work.
 
 figlet_font: bubble
 

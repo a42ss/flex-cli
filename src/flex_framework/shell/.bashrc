@@ -69,4 +69,3 @@ if [[ -d $compat_dir && -r $compat_dir && -x $compat_dir ]]; then
     done
 fi
 unset compat_dir i _blacklist_glob
-

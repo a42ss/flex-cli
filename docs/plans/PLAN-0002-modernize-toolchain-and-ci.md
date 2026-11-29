@@ -433,7 +433,7 @@ agent: implementer
 ### PLAN-0002-T09: Add pre-commit hooks mirroring the Makefile
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T04]
 agent: implementer
 ```

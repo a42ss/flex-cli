@@ -37,4 +37,3 @@ With this configuration the current working directory configuration cache will b
 .. code:: console
 
     $CWD/.flex-cli/cache
-
