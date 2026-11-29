@@ -71,7 +71,7 @@ class LoggerFactory(Factory):
             "path": os.path.join(".flex-cli", "log"),
             "file": "application.log",
             "verbosity": logging.INFO,
-            "log_format": "%(asctime)s " "%(levelname)-8s " "%(name)s: %(message)s",
+            "log_format": "%(asctime)s %(levelname)-8s %(name)s: %(message)s",
             "date_format": "%Y-%m-%d %H:%M:%S",
         }
         if logger_id in self._deployment_config["logger"]:

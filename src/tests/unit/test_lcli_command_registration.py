@@ -47,7 +47,8 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
     )
     config_dir = tmp_path / ".lcli"
     config_dir.mkdir()
-    (config_dir / "commands.yml").write_text(textwrap.dedent("""\
+    (config_dir / "commands.yml").write_text(
+        textwrap.dedent("""\
             commands:
               groups:
                 type: group
@@ -57,7 +58,8 @@ def test_unknown_cli_command_is_skipped_with_warning(tmp_path: Path) -> None:
                     type: cli
                     args:
                       command: "true"
-            """))
+            """)
+    )
 
     result = _run_lcli(["-d", "--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])
 
@@ -134,7 +136,8 @@ def test_missing_module_diagnostic_is_written_to_stderr(
     tmp_path: Path, missing_module: str, expected_message: str
 ) -> None:
     sitecustomize = tmp_path / "sitecustomize.py"
-    sitecustomize.write_text(textwrap.dedent("""\
+    sitecustomize.write_text(
+        textwrap.dedent("""\
             import builtins
 
             original_import = builtins.__import__
@@ -148,7 +151,8 @@ def test_missing_module_diagnostic_is_written_to_stderr(
                 return original_import(name, *args, **kwargs)
 
             builtins.__import__ = import_with_missing_dependency
-            """).format(missing_module, repr(missing_module)))
+            """).format(missing_module, repr(missing_module))
+    )
 
     result = _run_lcli(["--", "--help"], tmp_path, tmp_path, [tmp_path, SRC])
 

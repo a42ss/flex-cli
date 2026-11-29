@@ -20,7 +20,8 @@ SRC = Path(__file__).parents[2]
 def _create_wrapper_project(root: Path) -> None:
     config_dir = root / ".lcli"
     config_dir.mkdir()
-    (config_dir / "commands.yml").write_text(textwrap.dedent("""\
+    (config_dir / "commands.yml").write_text(
+        textwrap.dedent("""\
             commands:
               demo:
                 type: wrapper
@@ -46,7 +47,8 @@ def _create_wrapper_project(root: Path) -> None:
                 handler: lcli.command.wrappers.BashCommandWrapper
                 builder: lcli.command.wrappers.BashCommandWrapper._Builder
                 args_config: lcli.command.wrappers.ArgsConfig
-            """))
+            """)
+    )
 
 
 @pytest.mark.parametrize(
