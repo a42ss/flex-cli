@@ -93,6 +93,30 @@ make test
 make lint
 ```
 
+## Container usage
+
+Docker builds run `make check` before producing the runtime image. Build and smoke-test it with:
+
+```bash
+make docker-build
+make docker-test IMAGE=flex-cli:local
+```
+
+The default command displays help and exits without prompting:
+
+```bash
+docker run --rm --network none flex-cli:local
+```
+
+The image runs as a non-root user and does not include your workspace or configuration. Mount only
+the workspace or configuration you need; the Docker socket is not mounted:
+
+```bash
+docker run --rm --network none \
+  --mount "type=bind,src=$PWD,dst=/workspace" \
+  flex-cli:local flex-cli --help
+```
+
 # Use cases
 
 [<img src="https://img.youtube.com/vi/L9orYXE1nlU/hqdefault.jpg" width="50%">](https://youtu.be/L9orYXE1nlU)

@@ -1,9 +1,10 @@
 COVERAGE_PERCENTAGE := 63
 VERSION = $(shell uv run python -c "from importlib.metadata import version; print(version('flex-cli'))")
+IMAGE ?= flex-cli:local
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup test lint format typecheck security check build docs clean
+.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test
 help:
 	@echo "Available targets:"
 	@echo "  help         list available targets"
@@ -16,6 +17,8 @@ help:
 	@echo "  check        run tests, lint and spec validation"
 	@echo "  build        build the wheel and source distribution"
 	@echo "  docs         build the documentation site"
+	@echo "  docker-build build the local Docker image (flex-cli:local)"
+	@echo "  docker-test  run offline smoke tests for IMAGE=$(IMAGE)"
 	@echo "  clean        remove generated environments and build/test output"
 	@echo "  specs-check  validate plans and ADRs"
 	@echo "  specs-list   list plans and ADRs with status and progress"
@@ -55,6 +58,12 @@ build: setup
 
 docs: setup
 	uv run sphinx-build -b html docs/source docs/build
+
+docker-build:
+	docker build -t flex-cli:local .
+
+docker-test:
+	docker run --rm --network none --entrypoint /bin/sh "$(IMAGE)" -ec 'test "$$(id -u)" -ne 0 && test -w "$$HOME" && test -w /workspace && flex-cli --version && lcli -- --help && fcli -- --help && ansible-playbook --version'
 
 clean:
 	rm -rf .venv .coverage .mypy_cache build dist .pytest_cache htmlcov coverage.xml docs/build

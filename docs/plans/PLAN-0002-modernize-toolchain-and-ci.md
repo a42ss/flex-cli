@@ -450,7 +450,7 @@ agent: implementer
 ### PLAN-0002-T10: Build a self-contained non-root Docker runtime
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T06]
 agent: implementer
 ```
