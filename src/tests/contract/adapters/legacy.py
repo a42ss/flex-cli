@@ -9,19 +9,23 @@ together with the cases that need them.
 import contextlib
 import importlib
 import inspect
+import io
 import logging
 import os
 import sys
 import warnings
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from typing import Any, TypedDict
 
 import pytest
+from blessings import Terminal
 
 import lcli
 from lcli.__main__ import process_working_directory
 from lcli.app import App
+from lcli.app_mode import interactive
 from lcli.app_mode.fire import Fire
 from lcli.command.builders import CommandBuilderFactory
 from lcli.command.subprocess import CommandRunner
@@ -274,3 +278,277 @@ def _location(commands: CommandCollection, target: Command) -> tuple[str, ...]:
                 inner = _location(command.commands, target)
                 return inner if key == "groups" else (key, *inner)
     raise LookupError(f"{target.name} isn't in the command tree.")
+
+
+# ----------------------------------------------------------------------------------
+# Interactive sessions (PLAN-0004-T05): the golden cases of cases/interactive/
+# (test_interactive.py).
+# ----------------------------------------------------------------------------------
+
+# In the input of a case: Ctrl-D, pressed on an empty line.
+CTRL_D = "\x04"
+
+# The characters that end the word that Tab completes: the default of Python's
+# readline module, which cmd.Cmd keeps.
+COMPLETER_DELIMITERS = " \t\n`~!@#$%^&*()-=+[{]}\\|;:'\",<>/?"
+
+
+class ChooserOffer(TypedDict):
+    """What the chooser of / offered: the labels of its choices, and its buttons."""
+
+    choices: list[str]
+    buttons: list[str]
+
+
+class Session(TypedDict):
+    """The results of an interactive session that golden cases compare."""
+
+    # The command path of the final context, names separated by spaces; "" at the
+    # top level.
+    context: str
+    # The configured commands that ran, by tree path, in order.
+    ran: list[str]
+    # The command lines that ran through the shell, in order.
+    fallback: list[str]
+    # What the chooser offered, each time it opened.
+    chooser: list[ChooserOffer]
+    # Each text of the case's "complete", mapped to the candidates that Tab offers.
+    completions: dict[str, list[str]]
+    # How many times the screen was cleared.
+    cleared: int
+    # What the terminal showed, without trailing spaces.
+    output: str
+
+
+def run_session(workspace: Workspace, case: Mapping[str, Any]) -> Session:
+    """Run the interactive session of a case: ``lcli -i <start>``, then its input.
+
+    The App is built in-process from ``case["config"]``, the project's commands.yml,
+    and the files of ``case["user"]``. LcliPrompt runs with the stubs of
+    src/tests/integration/test_interactive_navigation.py: a command runner that
+    records the configured commands and does what ``case["results"]`` scripts, an
+    _invoke_shell that records the command lines instead of running them, a screen
+    clearing that only counts, and a chooser that answers from ``case["choose"]``.
+    In place of cmd's loop, LcliPrompt.run() writes the greeting and, for each line
+    of ``case["input"]``, the prompt and the line, and runs the line with onecmd(),
+    until a line ends the session. Then each text of ``case["complete"]`` is
+    completed at the last prompt, as readline does on Tab. Raises ValueError for a
+    case that scripts the session wrongly.
+    """
+    start = _strings_of(case, "start")
+    lines = _strings_of(case, "input")
+    texts = _strings_of(case, "complete")
+    answers = _answers_of(case)
+    results = _scripted_results(case.get("results") or {})
+    session: Session = {
+        "context": "",
+        "ran": [],
+        "fallback": [],
+        "chooser": [],
+        "completions": {},
+        "cleared": 0,
+        "output": "",
+    }
+    prompts: list[interactive.LcliPrompt] = []
+    errors: list[Exception] = []
+    screen = io.StringIO()
+    with build_app(
+        workspace,
+        "-i",
+        *start,
+        user=case.get("user"),
+        project={"commands.yml": case["config"]},
+    ) as app:
+
+        def run_configured_command(runner: CommandRunner, **arguments: str) -> Any:
+            try:
+                # The tree path of the wrapper that the command belongs to.
+                wrapper = _location(app.get_commands(), runner._parent_command)
+            except Exception as error:
+                # LcliPrompt would take the error for a command that doesn't exist.
+                errors.append(error)
+                raise
+            path = " ".join((*wrapper, runner._command.name))
+            session["ran"].append(path)
+            return _configured_result(runner._command, results.get(path))
+
+        def invoke_shell(
+            prompt: interactive.LcliPrompt, command: str, output: str = "implicit"
+        ) -> list[str] | None:
+            session["fallback"].append(prompt.get_full_shell_command(command))
+            return [] if output == "list" else None
+
+        def run(prompt: interactive.LcliPrompt) -> None:
+            prompts.append(prompt)
+            _feed(prompt, lines)
+
+        def chooser(questions: Mapping[str, Any]) -> _ScriptedChooser:
+            return _ScriptedChooser(questions, session["chooser"], answers)
+
+        def clear(arguments: list[str], check: bool) -> None:
+            # Stands in for the subprocess.run() that clears the screen.
+            session["cleared"] += 1
+
+        plain = Terminal(force_styling=None)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(CommandRunner, "__call__", run_configured_command)
+            patch.setattr(interactive.LcliPrompt, "_invoke_shell", invoke_shell)
+            patch.setattr(interactive.LcliPrompt, "run", run)
+            patch.setattr(interactive, "subprocess", SimpleNamespace(run=clear))
+            patch.setattr(interactive, "AskQuestions", chooser)
+            # Text without colors, as on a terminal that doesn't support them.
+            patch.setattr(App, "translator", plain)
+            patch.setattr(App, "__", plain)
+            with (
+                contextlib.redirect_stdout(screen),
+                contextlib.redirect_stderr(screen),
+            ):
+                app.run()
+                (prompt,) = prompts
+                session["completions"] = {
+                    text: _complete(prompt, text) for text in texts
+                }
+    if errors:
+        raise errors[0]
+    if answers:
+        raise ValueError(f"The chooser of / didn't ask for the answers {answers}.")
+    session["context"] = prompt.current_command
+    session["output"] = "\n".join(
+        line.rstrip() for line in screen.getvalue().split("\n")
+    )
+    return session
+
+
+class _ScriptedChooser:
+    """Stands in for AskQuestions, the full-screen chooser of /.
+
+    It records what it offers, and answers from a script: the label of a choice, the
+    text of a button, or None for closing it without a choice (Escape or Ctrl-C).
+    """
+
+    def __init__(
+        self,
+        questions: Mapping[str, Any],
+        offers: list[ChooserOffer],
+        answers: list[str | None],
+    ) -> None:
+        question = questions["command"]
+        choices = question["choices"]
+        # Names, or values mapped to the labels shown ({"CANCEL": "N/A"}).
+        labels = choices if isinstance(choices, dict) else {c: c for c in choices}
+        buttons = [button["text"] for button in question["buttons"].values()]
+        self._values = {str(label): value for value, label in labels.items()}
+        self._values.update({text: text for text in buttons})
+        self._answers = answers
+        offers.append(
+            {"choices": [str(label) for label in labels.values()], "buttons": buttons}
+        )
+
+    def ask(self) -> dict[str, str]:
+        if not self._answers:
+            raise ValueError("The chooser of / opened, but 'choose' has no answer.")
+        answer = self._answers.pop(0)
+        if answer is None:
+            raise interactive.InterruptedInputException("Closed", {})
+        if answer not in self._values:
+            raise ValueError(
+                f"The chooser of / doesn't offer {answer!r}, only "
+                f"{', '.join(self._values)}."
+            )
+        return {"command": self._values[answer]}
+
+
+def _strings_of(case: Mapping[str, Any], key: str) -> list[str]:
+    """``case[key]``: a list of strings, empty when the key is missing."""
+    values = case.get(key) or []
+    if not (isinstance(values, list) and all(isinstance(v, str) for v in values)):
+        raise ValueError(f"'{key}' must be a list of strings, such as [\"?\"].")
+    return list(values)
+
+
+def _answers_of(case: Mapping[str, Any]) -> list[str | None]:
+    """``case["choose"]``: a list of strings and nulls, empty when it's missing."""
+    answers = case.get("choose") or []
+    if not (
+        isinstance(answers, list)
+        and all(answer is None or isinstance(answer, str) for answer in answers)
+    ):
+        raise ValueError("'choose' must be a list of labels, button texts and nulls.")
+    return list(answers)
+
+
+def _scripted_results(results: Mapping[str, Any]) -> dict[str, list[str] | int]:
+    """Check ``case["results"]``, paths mapped to the lines that a command prints or
+    to ``{exit_code: N}``, and return the paths mapped to the lines or to N."""
+    scripted: dict[str, list[str] | int] = {}
+    for path, result in results.items():
+        if isinstance(result, list) and all(isinstance(line, str) for line in result):
+            scripted[path] = result
+        elif (
+            isinstance(result, Mapping)
+            and set(result) == {"exit_code"}
+            and type(result["exit_code"]) is int
+            and 0 < result["exit_code"] < 256
+        ):
+            scripted[path] = result["exit_code"]
+        else:
+            raise ValueError(
+                f"'results.{path}' must be the lines that the command prints, or "
+                "{exit_code: N} with N from 1 to 255."
+            )
+    return scripted
+
+
+def _configured_result(command: Command, result: list[str] | int | None) -> Any:
+    """Do what CommandRunner.__call__ does for ``command`` when its process prints
+    the lines ``result``, or fails with the exit code ``result``."""
+    lists = command.type != "bash-script" and (
+        command.name == "cli_info"
+        or command.args.config.get("output", "implicit") == "list"
+    )
+    if isinstance(result, int):
+        if lists:
+            return []
+        raise interactive.CommandFailedError(result)
+    if lists:
+        return list(result or [])
+    # The process of an implicit command prints to the terminal.
+    for line in result or []:
+        print(line)
+    return None
+
+
+def _feed(prompt: interactive.LcliPrompt, lines: list[str]) -> None:
+    """Do what cmd's loop does with the input ``lines``, and write what a terminal
+    shows: the greeting, then for each line the prompt and the line, before onecmd()
+    runs it, and at the end the prompt that waits for more input."""
+    if prompt.intro:
+        prompt.stdout.write(f"{prompt.intro}\n")
+    for line in lines:
+        prompt.stdout.write(prompt.prompt)
+        if line == CTRL_D:
+            # cmd's loop reads the end of the input as the line EOF.
+            line = "EOF"
+        else:
+            prompt.stdout.write(f"{line}\n")
+        if prompt.onecmd(line):
+            return
+    prompt.stdout.write(prompt.prompt)
+
+
+def _complete(prompt: interactive.LcliPrompt, text: str) -> list[str]:
+    """The candidates that Tab offers at the end of ``text``, which readline gets
+    from LcliPrompt.complete(); sorted, without duplicates, as readline shows them."""
+    begin = max(text.rfind(character) for character in COMPLETER_DELIMITERS) + 1
+    readline = ModuleType("readline")
+    vars(readline).update(
+        get_line_buffer=lambda: text,
+        get_begidx=lambda: begin,
+        get_endidx=lambda: len(text),
+    )
+    candidates: list[str] = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(sys.modules, "readline", readline)
+        while (candidate := prompt.complete(text[begin:], len(candidates))) is not None:
+            candidates.append(candidate)
+    return sorted(set(candidates))

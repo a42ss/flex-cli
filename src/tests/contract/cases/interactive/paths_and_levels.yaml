@@ -1,0 +1,86 @@
+# "/ <path>" replaces the context and "<" goes up one level (F-30). The prompt shows
+# the app code, the path and the lines that the cli_info command of the context
+# prints (F-29), also below the wrapper that has the cli_info command. A group has
+# no cli_info command, so each refresh of its prompt runs
+# "<executable> <group> cli_info" through the shell (R-37).
+# Changes with C-15: in a context without cli_info, nothing runs.
+features: [F-29, F-30]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            rollback:
+              type: cli
+              description: Roll back the last release
+              args:
+                command: ./deploy rollback
+            cli_info:
+              type: cli
+              description: Show the deployment state
+              args:
+                command: ./deploy info
+        tools:
+          type: group
+          description: Developer tools
+          commands:
+            list_type: list
+            lint:
+              type: wrapper
+              description: Lint the code
+              args:
+                wrapper: base_wrapper
+                command: ./lint
+              commands:
+                list_type: list
+                check:
+                  type: cli
+                  description: Check the code
+                  args:
+                    command: ./lint check
+results:
+  deploy cli_info: [staging, v1.2]
+input:
+  - / deploy
+  - / deploy release
+  - <
+  - / tools
+  - / tools lint
+  - <
+  - <
+expect:
+  context: ""
+  ran: [deploy cli_info, deploy cli_info, deploy cli_info]
+  fallback: [lcli tools cli_info, lcli tools cli_info]
+  output:
+    - |-
+      lcli
+      > / deploy
+      lcli deploy (staging) (v1.2)
+      > / deploy release
+      lcli deploy release (staging) (v1.2)
+      > <
+      lcli deploy (staging) (v1.2)
+      > / tools
+      lcli tools
+      > / tools lint
+      lcli tools lint
+      > <
+      lcli tools
+      > <
+      lcli
+      >

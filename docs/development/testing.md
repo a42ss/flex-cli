@@ -309,6 +309,17 @@ Pseudo-terminal tests are slower and more fragile than golden cases: keep them f
 explicit output instead of sleeping, and use generous timeouts. They are skipped where Python has
 no `pty` module.
 
+Interactive mode has both golden cases and pseudo-terminal tests. The golden cases in
+`cases/interactive/`, run by `test_interactive.py`, carry most of the coverage, and the docstring
+of `test_interactive.py` describes their format: a case gives the configuration, the arguments
+after `lcli -i`, the input lines, the answers to the chooser of `/`, what configured commands
+print or their exit codes, and texts to complete with Tab. It expects the final context, the
+configured commands that ran, the command lines that ran through the shell, what the chooser
+offered, the completions, how often the screen was cleared, and fragments of the transcript that
+must appear in order. In `adapters/legacy.py`, `run_session()` runs lcli's `LcliPrompt`
+in-process, with stubs instead of the shell, the screen clearing and the full-screen chooser.
+`test_interactive_pty.py` runs a few sessions of the real `lcli -i` on a pseudo-terminal.
+
 ### PENDING and the inventory check
 
 `test_inventory.py` reads the rows `| F-NN | ... | <disposition> |` of the inventory tables of

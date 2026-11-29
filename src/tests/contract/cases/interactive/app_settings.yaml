@@ -1,0 +1,80 @@
+# Application settings of the command files that interactive mode uses (F-07): the
+# app code starts the prompt and makes the banner, in the figlet font, above the
+# welcome message (F-28); app_doc_header and app_help_message make the help that "?"
+# and "help" show (F-30). "help <command>" shows the help of the command, then
+# app_help_message, and "z" clears the screen and shows the banner and the welcome
+# message again.
+features: [F-07, F-28, F-30]
+config: |
+  app_code: acme
+  app_welcome_message: Welcome to the Acme tools.
+  app_doc_header: "Acme commands (type help <topic>):"
+  app_help_message: "Ask the platform team in #acme-help."
+  figlet_font: digital
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+input:
+  - "?"
+  - help
+  - help exit
+  - z
+expect:
+  context: ""
+  ran: []
+  fallback: []
+  cleared: 2
+  output:
+    - |
+      +-+-+-+-+
+      |A|C|M|E|
+      +-+-+-+-+
+
+
+      Welcome to the Acme tools.
+      acme
+      > ?
+    - |
+      Acme commands (type help <topic>):
+    - change_command
+    - |
+      Ask the platform team in #acme-help.
+      acme
+      > help
+    - |
+      Acme commands (type help <topic>):
+    - change_command
+    - |
+      Ask the platform team in #acme-help.
+      acme
+      > help exit
+
+      Exit the application. Shorthand: x, q or Ctrl-D.
+
+      Ask the platform team in #acme-help.
+      acme
+      > z
+    - |-
+      +-+-+-+-+
+      |A|C|M|E|
+      +-+-+-+-+
+
+
+      Welcome to the Acme tools.
+      acme
+      >

@@ -1,0 +1,61 @@
+# An empty line runs the current path (F-31): at the top level, the executable
+# through the shell; in a wrapper, the wrapper through the shell, after echoing it;
+# below a wrapper, the command of the path. In the path help, it shows the help. The
+# prompt of help, a path that isn't a command, runs "<executable> help cli_info"
+# through the shell (R-37).
+# Changes with C-15: in a context without cli_info, nothing runs.
+# Changes with C-16: input runs in-process instead of through the shell.
+features: [F-31]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+input:
+  - ""
+  - / deploy
+  - ""
+  - / deploy release
+  - ""
+  - / help
+  - ""
+expect:
+  context: help
+  ran: [deploy release]
+  fallback: ["lcli  ", "lcli deploy ", lcli help cli_info]
+  output:
+    - |
+      lcli
+      >
+      lcli
+      > / deploy
+      lcli deploy
+      >
+      Command: deploy
+      lcli deploy
+      > / deploy release
+      lcli deploy release
+      >
+      Command: deploy release
+      lcli deploy release
+      > / help
+      lcli help
+      >
+    - |
+      Local CLI - interactive commands (type help <topic>):
+    - |
+      Interactive Commands shortcuts

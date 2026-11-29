@@ -1,0 +1,51 @@
+# In a context, Tab completes the commands of the context (F-33), including
+# cli_info, but not the commands of the interactive shell. After "/ ", it completes
+# the top-level commands, because "/ <path>" starts at the top level.
+# Changes with C-17: completion shows descriptions, options and parameter values.
+features: [F-33]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            rollback:
+              type: cli
+              description: Roll back the last release
+              args:
+                command: ./deploy rollback
+            cli_info:
+              type: cli
+              description: Show the deployment state
+              args:
+                command: ./deploy info
+start: [deploy]
+input: []
+complete: ["", r, re, he, "/ "]
+expect:
+  context: deploy
+  ran: [deploy cli_info]
+  fallback: []
+  completions:
+    "": [cli_info, release, rollback]
+    r: [release, rollback]
+    re: [release]
+    he: []
+    "/ ": [deploy, helper]
+  output:
+    - |-
+      lcli deploy
+      > ['helper', 'deploy']

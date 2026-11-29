@@ -1,0 +1,66 @@
+# cli_info_ignore lists the paths whose prompt shows no information (F-07, F-29):
+# their cli_info command doesn't run, and for a group nothing runs through the
+# shell. Other paths below them still show it.
+features: [F-07, F-29]
+config: |
+  cli_info_ignore: [deploy, tools]
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            cli_info:
+              type: cli
+              description: Show the deployment state
+              args:
+                command: ./deploy info
+        tools:
+          type: group
+          description: Developer tools
+          commands:
+            list_type: list
+            lint:
+              type: wrapper
+              description: Lint the code
+              args:
+                wrapper: base_wrapper
+                command: ./lint
+              commands:
+                list_type: list
+                check:
+                  type: cli
+                  description: Check the code
+                  args:
+                    command: ./lint check
+results:
+  deploy cli_info: [staging]
+input:
+  - / deploy
+  - / deploy release
+  - / tools
+expect:
+  context: tools
+  ran: [deploy cli_info]
+  fallback: []
+  output:
+    - |
+      lcli
+      > / deploy
+      lcli deploy
+      > / deploy release
+      lcli deploy release (staging)
+      > / tools
+      lcli tools

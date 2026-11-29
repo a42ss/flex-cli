@@ -1,0 +1,59 @@
+# "Command: <path> <name>" is echoed before a command runs unless the args.config of
+# the context, here the wrapper, sets verbose to false (F-34). The setting of the
+# command itself has no effect.
+features: [F-34]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+            config:
+              verbose: false
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+        build:
+          type: wrapper
+          description: Build the application
+          args:
+            wrapper: base_wrapper
+            command: ./build
+          commands:
+            list_type: list
+            compile:
+              type: cli
+              description: Compile the sources
+              args:
+                command: ./build compile
+                config:
+                  verbose: false
+input:
+  - / deploy
+  - release
+  - / build
+  - compile
+expect:
+  context: build
+  ran: [deploy release, build compile]
+  fallback: []
+  output:
+    - |
+      lcli deploy
+      > release
+      lcli deploy
+      > / build
+      lcli build
+      > compile
+      Command: build compile
+      lcli build

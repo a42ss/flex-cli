@@ -1,0 +1,80 @@
+# The cli_info() method of a Python tool supplies the information of the prompt
+# (F-17, F-29). A name runs the method of the context (F-31), echoed as
+# "Command: <path> <name>", and its result is printed (F-34): the items of a list
+# one per line, Done for 0, With errors for other integers, and nothing for results
+# of other types (R-37). A method that raises runs again through the shell (F-32).
+# Changes with C-17: results of every type are printed with the command-line rules.
+# Changes with C-16: input runs in-process, and only input whose first word isn't a
+# command of the context falls back to the shell.
+# The module lives in the user layer, whose Python code ADR-0010 trusts implicitly.
+features: [F-17, F-29, F-31, F-32, F-34]
+user:
+  contract_inventory.py: |
+    """An inventory of servers for the contract tests."""
+
+
+    class Inventory:
+        """Servers of the inventory."""
+
+        def __init__(self, app):
+            self._app = app
+
+        def cli_info(self):
+            """The information of the prompt."""
+            return ["eu-west", "3 servers"]
+
+        def servers(self):
+            """List the servers."""
+            return ["web-1", "web-2", "db-1"]
+
+        def check(self):
+            """Check the servers."""
+            return 0
+
+        def audit(self):
+            """Audit the servers."""
+            return 2
+
+        def summary(self):
+            """Summarize the inventory."""
+            return "3 servers in eu-west"
+
+        def sync(self):
+            """Synchronize the inventory."""
+            raise RuntimeError("The inventory service is unavailable.")
+config: |
+  commands:
+    inventory:
+      type: lcli
+      description: Servers of the inventory
+      args:
+        command: contract_inventory.Inventory
+start: [inventory]
+input: [servers, check, audit, summary, sync]
+expect:
+  context: inventory
+  ran: []
+  fallback: [lcli inventory sync]
+  output:
+    - |
+      lcli inventory (eu-west) (3 servers)
+      > servers
+      Command: inventory servers
+      web-1
+      web-2
+      db-1
+      lcli inventory (eu-west) (3 servers)
+      > check
+      Command: inventory check
+      Done
+      lcli inventory (eu-west) (3 servers)
+      > audit
+      Command: inventory audit
+      With errors
+      lcli inventory (eu-west) (3 servers)
+      > summary
+      Command: inventory summary
+      lcli inventory (eu-west) (3 servers)
+      > sync
+      Command: inventory sync
+      lcli inventory (eu-west) (3 servers)

@@ -1,0 +1,55 @@
+# Input that isn't a command of the context runs through the shell as
+# "<cli_executable_path>/<cli_executable_name> <path> <input>" (F-07, F-32): a name
+# at the top level, where every name goes to the shell (F-31), a command with
+# arguments, and a name that the context doesn't have. A command with arguments is
+# echoed as a command of the context first.
+# Changes with C-16: input runs in-process, with its arguments, and only falls back
+# to the wrapper's command, then to the executable, when its first word isn't a
+# command of the context.
+features: [F-07, F-31, F-32]
+config: |
+  cli_executable_path: /opt/acme/bin
+  cli_executable_name: acme
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+input:
+  - deploy
+  - / deploy
+  - release --version 2
+  - status
+expect:
+  context: deploy
+  ran: []
+  fallback:
+    - /opt/acme/bin/acme  deploy
+    - /opt/acme/bin/acme deploy release --version 2
+    - /opt/acme/bin/acme deploy status
+  output:
+    - |
+      lcli
+      > deploy
+      lcli
+      > / deploy
+      lcli deploy
+      > release --version 2
+      Command: deploy release --version 2
+      lcli deploy
+      > status
+      Command: deploy status
+      lcli deploy

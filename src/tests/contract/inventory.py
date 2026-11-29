@@ -31,12 +31,10 @@ CONTRACT_TESTS = Path(__file__).resolve().parent
 # ids that its tests cover.
 PENDING: frozenset[str] = frozenset(
     {
-        "F-07",
         "F-12",
         "F-13",
         "F-14",
         "F-15",
-        "F-17",
         "F-20",
         "F-21",
         "F-22",
@@ -45,13 +43,6 @@ PENDING: frozenset[str] = frozenset(
         "F-25",
         "F-26",
         "F-27",
-        "F-28",
-        "F-29",
-        "F-30",
-        "F-31",
-        "F-32",
-        "F-33",
-        "F-34",
         "F-50",
         "F-51",
         "F-52",

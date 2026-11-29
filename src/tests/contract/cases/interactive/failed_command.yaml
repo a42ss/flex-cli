@@ -1,0 +1,64 @@
+# A configured command that fails prints "With errors (exit code N)" and doesn't run
+# again through the shell (F-32), and the session goes on (F-34). The output of a
+# command goes to the terminal, and the lines of a command with output list are
+# printed one per line. q ends the session (F-30), so the line after it doesn't run.
+features: [F-30, F-32, F-34]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            rollback:
+              type: cli
+              description: Roll back the last release
+              args:
+                command: ./deploy rollback
+            versions:
+              type: cli
+              description: List the released versions
+              args:
+                command: ./deploy versions
+                config:
+                  output: list
+start: [deploy]
+results:
+  deploy release: {exit_code: 3}
+  deploy rollback: [Rolled back to v1.1.]
+  deploy versions: [v1.1, v1.2]
+input: [release, rollback, versions, q, rollback]
+expect:
+  context: deploy
+  ran: [deploy release, deploy rollback, deploy versions]
+  fallback: []
+  output:
+    - |
+      lcli deploy
+      > release
+      Command: deploy release
+      With errors (exit code 3)
+      lcli deploy
+      > rollback
+      Command: deploy rollback
+      Rolled back to v1.1.
+      lcli deploy
+      > versions
+      Command: deploy versions
+      v1.1
+      v1.2
+      lcli deploy
+      > q
+      Bye

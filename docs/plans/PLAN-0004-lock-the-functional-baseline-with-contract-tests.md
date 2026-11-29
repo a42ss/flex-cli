@@ -287,7 +287,7 @@ blocked_reason: "The F-15 test that a json command prints the parsed result can'
 ### PLAN-0004-T05: Pin interactive mode
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T03]
 agent: implementer
 ```

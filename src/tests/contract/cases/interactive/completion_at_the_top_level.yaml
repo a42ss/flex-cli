@@ -1,0 +1,84 @@
+# Tab at the top level completes the commands of the interactive shell and the
+# top-level commands (F-33). After "/ ", it completes the commands below the typed
+# path, starting at the top level, and prints them unfiltered first.
+# Changes with C-17: completion shows descriptions, options and parameter values.
+features: [F-33]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            rollback:
+              type: cli
+              description: Roll back the last release
+              args:
+                command: ./deploy rollback
+            cli_info:
+              type: cli
+              description: Show the deployment state
+              args:
+                command: ./deploy info
+        tools:
+          type: group
+          description: Developer tools
+          commands:
+            list_type: list
+            lint:
+              type: wrapper
+              description: Lint the code
+              args:
+                wrapper: base_wrapper
+                command: ./lint
+              commands:
+                list_type: list
+                check:
+                  type: cli
+                  description: Check the code
+                  args:
+                    command: ./lint check
+input: []
+complete: ["", de, re, "/ ", "/ de", "/ deploy ", "/ tools "]
+expect:
+  context: ""
+  ran: []
+  fallback: []
+  completions:
+    "":
+      - EOF
+      - change_command
+      - clear_screen
+      - deploy
+      - exit
+      - force_change_command
+      - help
+      - helper
+      - remove_one_level_command
+      - reset_command
+      - tools
+    de: [deploy]
+    re: [remove_one_level_command, reset_command]
+    "/ ": [deploy, helper, tools]
+    "/ de": []
+    "/ deploy ": [release, rollback]
+    "/ tools ": [lint]
+  output:
+    - |-
+      lcli
+      > ['helper', 'deploy', 'tools']
+      []
+      ['release', 'rollback']
+      ['lint']

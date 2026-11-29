@@ -1,0 +1,42 @@
+# When the cli_info command of the context fails, the prompt shows no information
+# (F-29), and the session goes on without an error.
+features: [F-29]
+config: |
+  commands:
+    groups:
+      type: group
+      commands:
+        list_type: list
+        deploy:
+          type: wrapper
+          description: Deploy the application
+          args:
+            wrapper: base_wrapper
+            command: ./deploy
+          commands:
+            list_type: list
+            release:
+              type: cli
+              description: Release a version
+              args:
+                command: ./deploy release
+            cli_info:
+              type: cli
+              description: Show the deployment state
+              args:
+                command: ./deploy info
+start: [deploy]
+results:
+  deploy cli_info: {exit_code: 1}
+input: [release]
+expect:
+  context: deploy
+  ran: [deploy cli_info, deploy release, deploy cli_info]
+  fallback: []
+  output:
+    - |-
+      lcli deploy
+      > release
+      Command: deploy release
+      lcli deploy
+      >
