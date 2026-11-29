@@ -84,15 +84,22 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Environment and commands (verified)
 
-- The code needs **Python 3.11 or newer** (3.8–3.10 are unsupported; see ADR-0003).
-  On macOS the system `python3` is 3.9, so pass a newer interpreter during setup.
-- Setup: `make setup` (requires uv and Python 3.11+).
-- Tests: `make test`. Single file: `uv run pytest src/tests/unit/test_lcli.py -q`.
-- Lint, types and security: `make lint` (isort, black, flake8, mypy, bandit on `src/`).
-- Auto-format: `make format`.
+- The code needs **Python 3.11 or newer** (see ADR-0003) and `uv`.
+- Setup: `make setup` synchronizes all locked dependency groups.
+- Python-only gates: `make check` runs `make test`, `make lint` and `make specs-check`.
+  Tests use pytest with a 63% coverage floor. For a single test file, run
+  `uv run pytest src/tests/unit/test_lcli.py -q`.
+- Lint, types and security: `make lint` runs Ruff, mypy and Bandit on `src/` and `tools/`.
+- Formatting: `make format`. Build Python distributions with `make build`.
+- Optional Docker checks require Docker Engine and Buildx: `make docker-build`,
+  `make docker-test IMAGE=flex-cli:local` and `make docker-package`.
+- Optional Jenkins contract tests: `make jenkins-check` (Docker required; no Jenkins controller).
+- See the [container guide](docs/development/containers.md), [Jenkins
+  guide](docs/development/jenkins.md) and [release guide](docs/development/releasing.md) for
+  packaging and publishing details.
 - Workflow validation: install the official actionlint 1.7.12 binary for your platform,
   verify its published checksum or GitHub artifact attestation, and confirm
-  `actionlint -version` reports `1.7.12`.
+  `actionlint -version` reports `1.7.12`; run `actionlint` to check the workflows.
 - Specs: `make specs-check`, `make specs-list`, `make specs-next [PLAN=PLAN-NNNN]`,
   `make specs-show ID=<id>`, `make specs-task ID=<TASK-ID> STATUS=<status> [REASON="..."]`.
 - Run the CLIs from source with `uv run lcli ...` or `uv run flex-cli ...`.
@@ -103,10 +110,9 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Known baseline issues
 
-Don't fix these outside their planned tasks (full list:
-[docs/reviews/2026-11-28-baseline-review.md](docs/reviews/2026-11-28-baseline-review.md)):
-
-- `lcli` crashes when the optional `ansible` extra isn't installed (PLAN-0001-T02).
+The [initial baseline review](docs/reviews/2026-11-28-baseline-review.md) is historical. Its
+optional Ansible startup finding was fixed in PLAN-0001-T02; use current approved task statuses
+to determine whether any historical finding remains open.
 
 ## Coding conventions
 

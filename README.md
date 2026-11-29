@@ -80,27 +80,44 @@ This is a Python package available as MIT License and is depending on following 
 
 # Build and Test
 
+## Development setup
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then synchronize
+the development environment from the repository root:
+
+```bash
+make setup
+```
+
 ## Build
 
 ```bash
 make build
 ```
 
-## Test
+## Python checks
+
+`make check` runs the Python-only gates: tests, lint/type/security checks, and spec validation.
+It does not require Docker or Jenkins. Run the test and lint gates separately with:
 
 ```bash
 make test
 make lint
 ```
 
-## Container usage
+## Optional Docker and Jenkins checks
 
-Docker builds run `make check` before producing the runtime image. Build and smoke-test it with:
+Docker checks require Docker Engine and Buildx. They are separate from `make check`:
 
 ```bash
 make docker-build
 make docker-test IMAGE=flex-cli:local
 ```
+
+For versioned Docker-loadable archives for both supported Linux architectures, run
+`make docker-package` and see the [container packaging guide](docs/development/containers.md).
+The image runs as a non-root user and does not include your workspace or configuration. Mount only
+the workspace or configuration you need; the Docker socket is not mounted:
 
 The default command displays help and exits without prompting:
 
@@ -108,19 +125,22 @@ The default command displays help and exits without prompting:
 docker run --rm --network none flex-cli:local
 ```
 
-The image runs as a non-root user and does not include your workspace or configuration. Mount only
-the workspace or configuration you need; the Docker socket is not mounted:
-
 ```bash
 docker run --rm --network none \
   --mount "type=bind,src=$PWD,dst=/workspace" \
   flex-cli:local flex-cli --help
 ```
 
-For versioned Docker-loadable archives for both supported Linux architectures, see the
-[container packaging guide](docs/development/containers.md).
-For release validation, Trusted Publisher setup, and artifact recovery, see the
-[release guide](docs/development/releasing.md).
+`make jenkins-check` runs mocked Jenkins pipeline contracts in a pinned test container. It
+requires Docker, but does not require a Jenkins controller; see the
+[optional Jenkins guide](docs/development/jenkins.md).
+
+## Release channels
+
+GitHub Actions publishes every valid release to TestPyPI first. Prereleases remain on TestPyPI;
+final releases are promoted to PyPI only after the TestPyPI installation and smoke tests pass.
+See the [release guide](docs/development/releasing.md) for validation, Trusted Publishing setup,
+and recovery steps.
 
 # Use cases
 

@@ -1,7 +1,7 @@
 ---
 id: PLAN-0002
 title: Modernize the toolchain and CI/CD
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-28
 updated: 2026-11-29
@@ -544,7 +544,7 @@ agent: implementer
 ### PLAN-0002-T11: Update contributor and agent documentation for the new toolchain
 
 ```yaml
-status: todo
+status: done
 depends_on:
   [
     PLAN-0002-T02,
