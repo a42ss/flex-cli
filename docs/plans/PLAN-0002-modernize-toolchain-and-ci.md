@@ -113,9 +113,10 @@ agent: implementer
 ### PLAN-0002-T02: Rewrite the Makefile on top of uv
 
 ```yaml
-status: todo
+status: blocked
 depends_on: [PLAN-0002-T01]
 agent: implementer
+blocked_reason: "The required clean setup/check gate fails on seven existing flake8 E721 findings and two existing mypy errors; resolving them belongs to the planned lint and typecheck tasks."
 ```
 
 - Provide the targets `help`, `setup` (`uv sync --all-groups`), `test`, `lint`, `format`,
