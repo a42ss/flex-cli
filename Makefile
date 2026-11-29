@@ -14,8 +14,7 @@ POETRY ?= $(VENV)/bin/poetry
 PYTHON ?= $(VENV)/bin/python
 INSTALL_FLAG := $(VENV)/.install.$(NAME)
 
-VERSION := $(VERSION_OVERWRITE)
-VERSION := $(if $(VERSION),$(VERSION),$(shell $(POETRY) run python bin/print_version.py))
+VERSION = $(or $(VERSION_OVERWRITE),$(shell $(POETRY) run python bin/print_version.py))
 
 .DEFAULT_GOAL := help
 
@@ -180,11 +179,9 @@ clean:
 	find . -type d -name "__pycache__" | xargs rm -rf {};
 
 # Spec-driven development: see docs/development/ai-workflow.md.
-# specctl needs PyYAML; prefer the project environment, then uv, then the system python3.
+# specctl needs PyYAML; prefer uv, then the system python3.
 UV := $(shell command -v uv 2> /dev/null)
-ifneq ($(wildcard $(POETRY)),)
-SPECCTL ?= $(POETRY) run python -m tools.specctl
-else ifneq ($(UV),)
+ifneq ($(UV),)
 SPECCTL ?= $(UV) run --no-project --with pyyaml python -m tools.specctl
 else
 SPECCTL ?= python3 -m tools.specctl
