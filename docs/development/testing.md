@@ -16,6 +16,7 @@ uv run pytest -m "not shell"                  # select by marker
 | --- | --- |
 | `src/tests/unit/` | Tests of one module, mostly in-process |
 | `src/tests/integration/` | Tests across several layers: real CLI subprocesses, the in-process lcli `App`, the bootstrapped flex-cli object graph |
+| `src/tests/contract/` | Contract tests of the ADR-0009 features (see [Contract tests](#contract-tests)) |
 | `src/tests/conftest.py` | Shared fixtures for every test under `src/tests/` |
 | `src/tests/fixtures/configs/` | Command configs used as test input |
 | `src/tests/fixtures/snapshots/` | Golden files (see [Snapshot tests](#snapshot-tests)) |
@@ -34,6 +35,7 @@ default, so a misspelled marker fails the run.
 | `unit` | Fast in-process tests of one module, with no subprocesses |
 | `integration` | Tests that run a CLI or several layers together, often in a subprocess |
 | `shell` | Tests that start a real, non-interactive shell such as `bash` |
+| `feature(*ids)` | Contract tests: the ADR-0009 features a test covers (see [Contract tests](#contract-tests)) |
 
 ## Shared fixtures
 
@@ -140,6 +142,190 @@ A missing snapshot fails its test with a message that names the file; create it 
   create the cache directory.
 - Remove inherited `FLEX_*` variables (for example when the tests run inside a flex-cli shell) and
   stub `execute` to test `emulate_bash`; see `src/tests/unit/test_shell_emulator.py`.
+
+## Contract tests
+
+[ADR-0009](../architecture/decisions/ADR-0009-functional-baseline-for-the-architecture-consolidation.md)
+lists the user-visible features of flex-cli 0.3.7 (F-01 to F-52) and what Phase 4 does with each:
+keep it, change it as a deliberate change (C-NN) describes, or drop it (D-NN). Before the code
+behind a feature is moved or rewritten, the feature needs a contract test in `src/tests/contract/`.
+Contract tests observe behavior from the outside, so that a rewrite doesn't change them: through
+the console scripts, files and the recorded calls of fake executables, or through golden cases
+that an adapter runs against each implementation. The characterization tests above exercise
+internal classes and go away with them.
+
+```bash
+uv run pytest src/tests/contract -q
+```
+
+### Contract test layout
+
+| Path below `src/tests/contract/` | Contents |
+| --- | --- |
+| `conftest.py` | The `workspace`, `cli`, `pty_session` and `adapter` fixtures |
+| `harness.py` | The classes behind the fixtures; import them to type-hint tests |
+| `inventory.py` | Reads the inventory of ADR-0009, finds the feature ids that the tests use, and holds `PENDING` |
+| `test_inventory.py` | The inventory check |
+| `adapters/` | `ADAPTERS`, the implementations that golden cases run against, and `expectations()` |
+| `adapters/legacy.py` | The adapter for today's code |
+| `cases/tree/*.yaml` | Golden cases: configuration files in, neutral command tree out |
+| `cases/render/*.yaml` | Golden cases: command, variables and answers in, shell command out |
+| `cases/interactive/*.yaml` | Golden cases: input lines in, commands run and output out |
+| `test_*.py` | The contract tests, and the tests of the harness |
+
+`adapters/legacy.py` is the only contract module that imports `lcli`, `flex_framework`,
+`flex_ansible` or `fire`.
+
+### The feature marker
+
+Mark each contract test with the ids of the features it covers, as a decorator, in `pytestmark`
+or in `pytest.param(..., marks=...)`:
+
+```python
+@pytest.mark.feature("F-12", "F-13")
+def test_variables_reach_the_command(workspace: Workspace, cli: Cli) -> None: ...
+```
+
+Golden cases list their ids under `features:`. The inventory check parses the test code instead
+of importing it, so pass the ids as string literals to `pytest.mark.feature(...)`, or to an alias
+named `feature` (`feature = pytest.mark.feature`). A test of user-visible behavior that ADR-0009
+doesn't list gets no marker but a `# Gap:` comment, and the task reports the gap (ADR-0009,
+decision 7).
+
+### Running programs
+
+The `workspace` fixture builds on `isolated_home`. Below `tmp_path`, `home/` is `HOME`, `work/` is
+the cwd of the test and of the programs it runs, and `fakebin/` holds the fake executables. These
+methods write files, dedenting the text so that triple-quoted strings can follow the test's
+indentation, and return their paths:
+
+| Method | Writes |
+| --- | --- |
+| `user_config(path, text)` | `home/.config/.lcli/<path>` |
+| `project_config(path, text)` | `work/.lcli/<path>` |
+| `project_file(path, text, mode=None)` | `work/<path>`, with `mode` such as `0o755` |
+| `fake_executable(name, stdout="", stderr="", exit_code=0, *, directory=None)` | `fakebin/<name>`, or `work/<directory>/<name>` (see [Fake executables](#fake-executables)) |
+
+`workspace.env()` is the environment of the programs that a test runs. Nothing is inherited from
+the environment of the test run: `HOME` and every `XDG_*` variable point into `tmp_path`, `PATH` is
+`fakebin/`, the virtual environment's `bin` and `/usr/bin:/bin`, `NO_COLOR=1` and
+`PYTHONWARNINGS=ignore`. `SHELL`, `TERM` and the locale variables aren't set.
+
+`cli(program, *args, input=None, env=None, cwd=None, timeout=60)` runs a console script of the
+virtual environment (`lcli`, `fcli`, `flex-cli`) as a user would, or an executable given by a
+path that contains a slash. It returns `CliResult(returncode, stdout, stderr)`; `result.output` is
+`stdout + stderr`, for output such as Fire's help that goes to stderr. `env` updates
+`workspace.env()` (a `None` value removes a variable), `cwd` is relative to `work/`, and stdin is
+`/dev/null` unless `input` is given. The program runs in its own process group: when it doesn't
+finish within `timeout` seconds, the whole group is killed and `CliTimeout` is raised, with the
+group id in `pgid`. A missing console script fails the test with a hint to run `make setup`.
+
+```python
+from .harness import Cli, Workspace
+
+
+@pytest.mark.feature("F-19")
+def test_git_status_runs_git(workspace: Workspace, cli: Cli) -> None:
+    workspace.project_config("commands.yml", GIT_TOOL)  # YAML text that exposes the Git tool
+    workspace.fake_executable("git", stdout="nothing to commit\n")
+
+    result = cli("lcli", "git", "status")
+
+    assert result.returncode == 0, result.output
+    assert [(call["name"], call["argv"]) for call in workspace.calls()] == [
+        ("git", ["status"])
+    ]
+```
+
+### Fake executables
+
+Fake executables stand in for `git`, `docker-compose`, `ansible-playbook`, `./deploy` and other
+programs, so that no contract test starts a real one. Each run of a fake appends one JSON object
+to `calls.jsonl`, prints the configured `stdout` and `stderr`, and exits with `exit_code`.
+`workspace.calls()` returns the runs, oldest first, as `{"name", "argv", "cwd", "env"}`: `argv`
+holds the arguments as the fake received them (without the program), whatever spaces, quotes, `$`
+or newlines they contain, and `env` holds `HOME`, `PATH` and the `FLEX_*` variables. Fakes in
+`fakebin/` are found on `PATH`; `directory="."` writes the fake to `work/`, for a command that runs
+`./deploy`. Writing a fake again replaces it.
+
+### Golden cases
+
+A golden case is one YAML file below `cases/<kind>/` with `features`, the inputs, and `expect`, the
+expected results, written by hand. An adapter turns the inputs into results for one
+implementation. Golden-case tests take the `adapter` fixture, which is parametrized over
+`ADAPTERS`, so that every case runs against every implementation, and compare the results with
+`expectations(case, adapter)` from `adapters`. A failing case prints the actual result as YAML.
+Neutral command trees are lists of `{path, description, runnable, params}` entries sorted by path,
+without names that start with `-`, the reserved management commands of ADR-0010 rule 8 and the
+`h` method (D-04).
+
+When a deliberate change alters the result of a case, the case adds the result after the change
+under `expect_after`. Each adapter module declares the changes that its implementation has made
+in `IMPLEMENTS`, which is empty for `adapters/legacy.py`. `expectations()` starts from `expect` and
+takes the keys of the `expect_after` entry of every change that the adapter implements:
+
+```yaml
+features: [F-13]
+expect:
+  command: echo hello world
+expect_after:
+  C-07:
+    command: echo 'hello world'
+```
+
+### Pseudo-terminal sessions
+
+The `pty_session` fixture starts a program on a pseudo-terminal, for interactive mode. The program
+runs in its own session with the terminal as its controlling terminal, `TERM=xterm-256color` and
+`PROMPT_TOOLKIT_NO_CPR=1`; otherwise `program`, `env` and `cwd` work as for `cli`. Use the session
+as a context manager:
+
+```python
+with pty_session("lcli", "-i") as session:
+    session.expect("^> ")  # the prompt
+    session.send("q")
+    session.expect("Bye")
+    assert session.close() == 0
+```
+
+- `send(line)` types the line and presses Enter; `send("\x03", end="")` presses Ctrl-C.
+- `expect(pattern, timeout=10)` waits until the output matches the regular expression and returns
+  the output since the previous match. ANSI escape sequences are removed and line ends are `\n`
+  before matching. When the pattern doesn't appear in time, or the program ends first, the test
+  fails and shows the output.
+- `close(timeout=10)` waits for the program to exit and returns its exit code. A program that
+  doesn't exit is killed with its process group, and so is a program that still runs when the
+  `with` block ends.
+
+Pseudo-terminal tests are slower and more fragile than golden cases: keep them few, wait for
+explicit output instead of sleeping, and use generous timeouts. They are skipped where Python has
+no `pty` module.
+
+### PENDING and the inventory check
+
+`test_inventory.py` reads the rows `| F-NN | ... | <disposition> |` of the inventory tables of
+ADR-0009 and checks that:
+
+- every feature that ADR-0009 keeps or changes has a contract test or is in `PENDING`, in
+  `inventory.py`;
+- no feature in `PENDING` has a contract test, and `PENDING` lists only features that are kept or
+  changed;
+- every feature id that a test uses is listed in ADR-0009 and isn't dropped.
+
+`PENDING` started with every feature that isn't dropped. A change that adds the first contract test
+of a feature removes the feature from `PENDING`; the check fails until it does. Failures name the
+ids, and where the tests use them.
+
+### Changing a contract test
+
+Contract tests pin the functional baseline. ADR-0009 (decision 3) allows a contract test's
+expectations to change only in the task that implements a listed deliberate change (C-NN) or
+removal (D-NN), and the commit message names it. A test that pins behavior that a deliberate
+change will alter says so with a `# Changes with C-NN` comment. When ADR-0009 specifies the
+target precisely, a separate test asserts it in advance and is marked
+`@pytest.mark.xfail(strict=True, reason="C-NN: ...")`; the task that implements the change removes
+the mark. Any other behavior change is a regression: the task blocks instead of updating the test
+(AGENTS.md, rule 3).
 
 ## Coverage floor
 

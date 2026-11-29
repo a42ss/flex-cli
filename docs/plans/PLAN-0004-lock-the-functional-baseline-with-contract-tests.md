@@ -117,7 +117,7 @@ Conventions for every task:
 ### PLAN-0004-T01: Add the contract-test harness and the inventory check
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```

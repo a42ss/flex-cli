@@ -97,6 +97,7 @@ markers = [
   "unit: fast in-process tests of one module, with no subprocesses",
   "integration: tests that run a CLI or several layers together, often in a subprocess",
   "shell: tests that start a real, non-interactive shell such as bash",
+  "feature(*ids): the ADR-0009 features a contract test covers",
 ]
 
 [tool.ruff]
