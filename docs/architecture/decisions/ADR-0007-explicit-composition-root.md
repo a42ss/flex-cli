@@ -1,11 +1,15 @@
 ---
 id: ADR-0007
 title: Explicit composition root instead of a DI container
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:9b26964b3e1bda6a27dabd36e4fac3ebe7c81a5ffeec6e4d3836ff50162e65d5"
 ---
 
 # ADR-0007: Explicit composition root instead of a DI container

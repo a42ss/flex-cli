@@ -1,11 +1,15 @@
 ---
 id: ADR-0006
 title: Safe process execution
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:c467ba9b2fa18da1fdd8a08a8bd5d27724166f72254e5707e0d5a471debb3a27"
 ---
 
 # ADR-0006: Safe process execution

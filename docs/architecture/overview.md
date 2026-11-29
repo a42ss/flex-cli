@@ -1,9 +1,12 @@
 # Architecture overview
 
-This document describes flex-cli **as it is** (version 0.3.7, reviewed 2026-11-28) and the
-**target** direction set by the ADRs in [decisions/](decisions/). Findings referenced as R-NN are
-in the [baseline review](../reviews/2026-11-28-baseline-review.md). Check the current status of
-every ADR and plan with `make specs-list`.
+This document describes flex-cli **as it is** (version 0.3.7, reviewed 2026-11-28 and updated
+after PLAN-0001 to PLAN-0003) and the **target** direction set by the ADRs in
+[decisions/](decisions/). Findings R-01 to R-25 are in the
+[baseline review](../reviews/2026-11-28-baseline-review.md); R-26 to R-39 are in
+[ADR-0009](decisions/ADR-0009-functional-baseline-for-the-architecture-consolidation.md), which
+also lists every user-visible feature (F-01 to F-52) that the Phase 4 consolidation preserves.
+Check the current status of every ADR and plan with `make specs-list`.
 
 ## 1. Purpose and context
 
@@ -57,14 +60,17 @@ flowchart TD
    2. `~/.config/.lcli/commands.yml` and `~/.config/.lcli/commands/<first-arg>.yml`;
    3. `./.lcli/commands.yml` and `./.lcli/commands/<first-arg>.yml`.
 
-   Each file is validated against `src/lcli/config/schema/commands.json`. The merged result is
-   cached in a `shelve` database under `~/.config/.lcli/cache` for 24 hours (`-d` bypasses the
-   cache).
+   Each file is validated against `src/lcli/config/schema/commands.json`, but the schema's
+   `if`/`then` rules are ignored (R-27). Only `.yml` files directly in `commands/` are read
+   (R-29). The merged result is cached in a `shelve` database under `~/.config/.lcli/cache`. The
+   entry is meant to expire after 24 hours but never does, and edits aren't detected, so changes
+   need `-d` (which bypasses the cache) or `lcli helper cache_clear` (R-26).
 4. `Fire.run` builds a `ManualWrapper` tree with `CommandBuilderFactory`, using one builder per
    command type (`lcli`, `function`, `wrapper`), and hands it to `fire.Fire`. Entries that no
-   builder handles are skipped by catching `BuilderException`. R-25 currently breaks this.
+   builder handles are dropped with a warning in the log file only (R-28).
 5. `CommandRunner` executes commands with `shell=True`, after optional parameter wizards
-   (`ParametersReader`, prompt_toolkit dialogs). Exit codes are not propagated (R-03).
+   (`ParametersReader`, prompt_toolkit dialogs), and propagates the exit code of `implicit`
+   commands. Values given on the command line are still prompted for (R-30).
 
 ### 3.2 `lcli -i` (interactive mode)
 
@@ -126,7 +132,10 @@ sequenceDiagram
   D-->>U: output and exit code
 ```
 
-The proxy scripts need bash 4 or newer (R-11).
+Since PLAN-0001, the proxy scripts run on bash 3.2 and newer, and the proxy handler passes
+arguments to the shell quoted. A proxied command that fails still makes the proxy script exit 0
+without showing its stderr (R-34), and extra arguments to `flex-cli` run only their first word
+(R-39).
 
 ## 4. Configuration models (as-is)
 
@@ -173,19 +182,64 @@ The proposed ADRs define where the codebase is heading. They take effect once ac
 | Process execution | [ADR-0006](decisions/ADR-0006-safe-process-execution.md): argument vectors, explicit shell use, exit codes propagate, no implicit `sys.path` imports |
 | Wiring | [ADR-0007](decisions/ADR-0007-explicit-composition-root.md): explicit composition root, typed settings, no singletons or import-time side effects |
 | Filesystem | [ADR-0008](decisions/ADR-0008-xdg-filesystem-layout.md): XDG user directories, `.flex-cli/` project directory, defined precedence |
+| Compatibility | [ADR-0009](decisions/ADR-0009-functional-baseline-for-the-architecture-consolidation.md): the 52 features to preserve, the deliberate changes and removals, contract tests before code moves |
+| Configuration and plugins | [ADR-0010](decisions/ADR-0010-layered-configuration-and-plugins.md): configuration directories in layers (built-in, package plugins, system, user, includes, nested projects, extra), merging with provenance, directory and package plugins, trust for code, a JSON cache |
+| Command model | [ADR-0011](decisions/ADR-0011-command-model-and-configuration-format-version-2.md): typed model, configuration format 2 next to format 1, safe templates, pre-filled values, aliases, sequences, invocations |
+| User interface | [ADR-0012](decisions/ADR-0012-terminal-interface-on-click-prompt-toolkit-and-rich.md): Click, prompt_toolkit and rich behind one entry point; interactive mode with completion, history, forms and saved shortcuts |
 
 ```mermaid
 flowchart TD
-  ui[flex_cli.ui<br/>entry points, Fire and interactive modes, prompts] --> commands[flex_cli.commands<br/>DSL model, loader, builders, runners]
+  ui[flex_cli.ui<br/>entry point, Click command line, interactive mode, prompts, output] --> commands[flex_cli.commands<br/>command model, format readers, tree, kinds, runners]
   ui --> shell[flex_cli.shell<br/>env files, bash session, proxies]
-  ui --> plugins[flex_cli.plugins<br/>plugin API]
-  ui --> core[flex_cli.core<br/>settings, paths, errors, logging, process]
+  ui --> plugins[flex_cli.plugins<br/>plugin API, package and directory plugins, trust]
+  ui --> core[flex_cli.core<br/>paths, configuration loading, settings, errors, logging, process]
   commands --> plugins
   commands --> core
   shell --> core
   plugins --> core
   ext[[Installed plugins via entry points<br/>for example the ansible extra]] -.-> plugins
+  dirs[[Configuration directories<br/>commands, includes, directory plugins]] -.-> core
 ```
+
+### 7.1 Configuration layers (ADR-0010)
+
+Every layer is one or more configuration directories with the same layout (`config.yaml`,
+`commands/`, `plugins/<name>/`). Later layers win; mappings merge key by key, and `null` removes
+a key.
+
+```mermaid
+flowchart LR
+  b[Built-in] --> m((merge))
+  p[Package plugins] --> m
+  s["System<br/>$XDG_CONFIG_DIRS, /etc/flex-cli"] --> m
+  u["User<br/>~/.config/.lcli (legacy), $XDG_CONFIG_HOME/flex-cli"] --> m
+  j["Projects, outermost to cwd<br/>dir/.flex-cli/config, ./.lcli (legacy)"] --> m
+  x["Extra<br/>FLEX_CLI_CONFIG_PATH, --config-dir"] --> m
+  m --> t[One command tree<br/>with provenance]
+  e["FLEX_CLI_* variables and options"] --> st[Typed settings]
+  m --> st
+```
+
+Each directory may `include:` others (for example a team's shared repository), which merge just
+before it, and each `plugins/<name>/` subdirectory with a `plugin.yaml` is a directory plugin.
+
+### 7.2 From files to a running command (ADR-0011, ADR-0012)
+
+```mermaid
+flowchart LR
+  f[Format 1 and 2 files] --> r[Readers and schemas] --> mg[Merged document] --> tr[Command tree]
+  tr --> cl[Command line]
+  tr --> im[Interactive mode]
+  cl --> inv[Invocation<br/>path, values, arguments]
+  im --> inv
+  inv --> k[Kind runner<br/>exec, shell, python, sequence, alias, plugin kinds]
+  k --> pr[flex_cli.core.process]
+```
+
+Values are resolved from the command line, environment variables, remembered values and
+defaults before anyone is prompted; interactive mode pre-fills its prompts with them and shows
+the complete command line to confirm or edit. Because every run is an invocation that needs no
+terminal, scripts, CI and a future task scheduler can run the same commands.
 
 ## 8. Decision records
 
@@ -199,3 +253,7 @@ flowchart TD
 | [ADR-0006](decisions/ADR-0006-safe-process-execution.md) | Safe process execution |
 | [ADR-0007](decisions/ADR-0007-explicit-composition-root.md) | Explicit composition root instead of a DI container |
 | [ADR-0008](decisions/ADR-0008-xdg-filesystem-layout.md) | XDG-compliant filesystem layout |
+| [ADR-0009](decisions/ADR-0009-functional-baseline-for-the-architecture-consolidation.md) | Functional baseline for the architecture consolidation |
+| [ADR-0010](decisions/ADR-0010-layered-configuration-and-plugins.md) | Layered configuration and plugins |
+| [ADR-0011](decisions/ADR-0011-command-model-and-configuration-format-version-2.md) | Command model and configuration format version 2 |
+| [ADR-0012](decisions/ADR-0012-terminal-interface-on-click-prompt-toolkit-and-rich.md) | Terminal interface on Click, prompt_toolkit and rich |

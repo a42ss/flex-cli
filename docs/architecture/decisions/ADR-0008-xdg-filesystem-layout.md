@@ -1,11 +1,15 @@
 ---
 id: ADR-0008
 title: XDG-compliant filesystem layout
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:13b189d03a53d28d99f165db3a83cb645de8641ec325e1541ae02a1f59820f89"
 ---
 
 # ADR-0008: XDG-compliant filesystem layout

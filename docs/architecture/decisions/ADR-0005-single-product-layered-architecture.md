@@ -1,11 +1,15 @@
 ---
 id: ADR-0005
 title: Single product with a layered architecture and plugin boundary
-status: proposed
+status: accepted
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 supersedes: []
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:9c5117cef019f376eddeddcf4a1853fc57e64c8f34a1747163ce64328a42d404"
 ---
 
 # ADR-0005: Single product with a layered architecture and plugin boundary
