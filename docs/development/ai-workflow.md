@@ -13,7 +13,7 @@ merge. The rationale is in
 | `planner` agent | `.github/agents/planner.agent.md` | Drafts plans and ADRs, critiques specs. Never writes code, never approves |
 | `implementer` agent | `.github/agents/implementer.agent.md` | Implements the next ready task of an approved plan, with tests, one commit per task |
 | `reviewer` agent | `.github/agents/reviewer.agent.md` | Read-only review of a task's commits against its acceptance criteria and the ADRs |
-| `specctl` and CI | `tools/specctl`, `.github/workflows/specs.yml` | Enforce spec structure, approval seals, dependency order and the quality gates |
+| `specctl` and CI | `tools/specctl`, `.github/workflows/ci.yml` | Enforce spec structure, approval seals, dependency order and the quality gates |
 
 ## Lifecycle
 
@@ -25,7 +25,7 @@ flowchart LR
   approved -->|make specs-next| impl[implementer:<br/>one task, one commit<br/>on plan/plan-id]
   impl --> rev[reviewer agent and you]
   rev -->|changes needed| impl
-  rev -->|push and pull request| ci[CI: Build, Specs, CodeQL]
+  rev -->|push and pull request| ci[CI: Checks and Tests]
   ci --> merge([You merge])
   impl -->|spec unclear| blocked[Task blocked with reason]
   blocked -->|amend and re-approve| approved

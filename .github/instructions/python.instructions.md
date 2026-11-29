@@ -5,7 +5,7 @@ applyTo: "src/**/*.py,tools/**/*.py,bin/**/*.py"
 # Python code
 
 - Code must run on every Python version in the CI matrix
-  (`.github/workflows/python-package.yml`). Don't use syntax newer than the declared minimum.
+  (`.github/workflows/ci.yml`). Don't use syntax newer than the declared minimum.
 - Format with `make format` using Ruff at 88 columns.
 - Type-hint every new or changed function and keep `mypy` clean.
 - Never create a module `name.py` next to a package directory `name/`: the package silently

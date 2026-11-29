@@ -345,7 +345,7 @@ agent: implementer
 ### PLAN-0002-T06: Consolidate CI into one workflow with a full Python matrix
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T04, PLAN-0002-T05]
 agent: implementer
 ```
