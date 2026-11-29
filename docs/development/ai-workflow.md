@@ -180,6 +180,7 @@ failure shows up as make's own exit code 2.
 | A reviewer finds problems in a finished task | The implementer fixes them in a follow-up commit `<TASK-ID>: address review feedback`. Only a task that must be redone is reopened (`STATUS=in-progress`); that also reopens a `done` plan |
 | A task is `blocked` | Read its `blocked_reason` (`make specs-show ID=...`). Amend and re-approve the plan, then `make specs-task ID=... STATUS=todo` |
 | An accepted decision is wrong | Write a new ADR with `supersedes: [ADR-NNNN]`; set the old one to `superseded` with `superseded_by`. Then amend the plans that relied on it |
+| A quality-gate policy needs to change | First verify the measurement uses the canonical test command and includes subprocess coverage. A human must update any conflicting agent rule, draft a successor ADR for the accepted policy, and amend and reapprove affected plans. Until then, agents keep the existing gate; they must not lower a threshold just to make a check pass |
 | A plan is no longer wanted | Set `status: abandoned` and explain why in its Context section |
 
 ## Guardrails and what enforces them
