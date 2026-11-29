@@ -1,12 +1,16 @@
 ---
 id: PLAN-0003
 title: Build a test safety net
-status: draft
+status: approved
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 adrs: []
 depends_on: [PLAN-0001]
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:8f47e1aba370ffa52f6054e9dcca8cc5a96da5322040721d136f53bf36b3b1ee"
 ---
 
 # PLAN-0003: Build a test safety net
