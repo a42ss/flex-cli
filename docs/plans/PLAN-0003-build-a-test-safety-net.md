@@ -98,7 +98,7 @@ agent: implementer
 ### PLAN-0003-T03: Characterize the lcli command DSL and samples
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
