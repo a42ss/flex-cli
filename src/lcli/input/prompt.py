@@ -7,7 +7,7 @@ from lcli.input.exctptions import InterruptedInputException
 from lcli.input.prompt_toolkit import input_dialog, radiolist_dialog
 
 
-class AskQuestions(object):
+class AskQuestions:
     _questions: dict
 
     def __init__(self, questions: dict):

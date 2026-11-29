@@ -282,10 +282,9 @@ agent: implementer
 ### PLAN-0002-T03: Replace black, isort and flake8 with ruff
 
 ```yaml
-status: blocked
+status: done
 depends_on: [PLAN-0002-T02]
 agent: implementer
-blocked_reason: "T03 requires a formatter-only commit separate from implementation, conflicting with AGENTS.md's mandatory one-commit-per-task rule; amend the criterion or authorize the exception."
 ```
 
 - Configure `[tool.ruff]`: target `py311`, line length 88, sources `src` and `tools`; lint rules

@@ -1,12 +1,12 @@
-"""Workflow operations: pick the next task, move tasks, approve specs, scaffold specs."""
+"""Workflow operations: pick tasks, change statuses, approve and scaffold specs."""
 
 from __future__ import annotations
 
 import datetime as dt
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, List, Optional, Set, Tuple
 
 from .edits import set_front_lines, set_front_value, set_task_value, yaml_scalar
 from .model import (
@@ -33,11 +33,11 @@ def today() -> str:
     return dt.date.today().isoformat()
 
 
-def _error_paths(issues: List[Issue]) -> Set[str]:
+def _error_paths(issues: list[Issue]) -> set[str]:
     return {issue.path for issue in issues if issue.is_error}
 
 
-def _plan_blockers(repo: Repo, plan: Document, broken: Set[str]) -> Optional[str]:
+def _plan_blockers(repo: Repo, plan: Document, broken: set[str]) -> str | None:
     if plan.path.as_posix() in broken:
         return "has validation errors (run: make specs-check)"
     for adr_id in plan.list_field("adrs"):
@@ -61,7 +61,7 @@ def _plan_blockers(repo: Repo, plan: Document, broken: Set[str]) -> Optional[str
     return None
 
 
-def _unfinished(repo: Repo, task_ids: List[str]) -> List[str]:
+def _unfinished(repo: Repo, task_ids: list[str]) -> list[str]:
     return [
         task_id
         for task_id in task_ids
@@ -70,15 +70,15 @@ def _unfinished(repo: Repo, task_ids: List[str]) -> List[str]:
 
 
 def next_task(
-    repo: Repo, only_plan: Optional[str] = None
-) -> Tuple[Optional[Task], List[str]]:
+    repo: Repo, only_plan: str | None = None
+) -> tuple[Task | None, list[str]]:
     """Return the next task an agent should work on, plus reasons when nothing is ready.
 
     Within the first eligible approved plan (by id), an in-progress task is resumed
     before a new 'todo' task whose dependencies are all done is started.
     """
     broken = _error_paths(validate_repo(repo))
-    notes: List[str] = []
+    notes: list[str] = []
     approved = [
         plan
         for plan_id, plan in sorted(repo.plans.items())
@@ -120,8 +120,8 @@ def next_task(
 
 
 def set_task_status(
-    repo: Repo, task_id: str, status: str, reason: Optional[str] = None
-) -> List[str]:
+    repo: Repo, task_id: str, status: str, reason: str | None = None
+) -> list[str]:
     """Move a task to a new status, enforcing the workflow rules.
 
     Tasks of approved plans move freely in dependency order. A done task can be reopened
@@ -146,8 +146,10 @@ def set_task_status(
         raise SpecctlError(f"{plan.id} is abandoned; its tasks can't change status")
     if plan.status not in ("approved", "done"):
         raise SpecctlError(
-            f"{plan.id} is '{plan.status}': only tasks of approved plans can change status. "
-            f"An approver must review and approve it first (make specs-approve ID={plan.id} "
+            f"{plan.id} is '{plan.status}': only tasks of approved plans can "
+            "change status. "
+            "An approver must review and approve it first "
+            f"(make specs-approve ID={plan.id} "
             "BY=<github-handle>)."
         )
     blocker = _plan_blockers(repo, plan, _error_paths(validate_repo(repo)))
@@ -207,7 +209,7 @@ def set_task_status(
 
     expected_reason = reason if status == "blocked" else None
 
-    def verify(reloaded: Repo) -> Optional[str]:
+    def verify(reloaded: Repo) -> str | None:
         moved = reloaded.tasks.get(task.id)
         owner = reloaded.plans.get(plan.id)
         if moved is None or moved.status != status:
@@ -222,14 +224,15 @@ def set_task_status(
     return messages
 
 
-def approve(repo: Repo, doc_id: str, approver: str) -> List[str]:
+def approve(repo: Repo, doc_id: str, approver: str) -> list[str]:
     document = repo.find(doc_id)
     if document is None:
         raise SpecctlError(f"unknown plan or ADR {doc_id}")
     approver = approver.lstrip("@")
     if approver not in repo.approvers:
         raise SpecctlError(
-            f"'{approver}' is not an approver (see 'approvers' in {CONFIG_FILE.as_posix()})"
+            f"'{approver}' is not an approver (see 'approvers' in "
+            f"{CONFIG_FILE.as_posix()})"
         )
     final = (
         ("done", "abandoned")
@@ -270,7 +273,7 @@ def approve(repo: Repo, doc_id: str, approver: str) -> List[str]:
         ],
     )
 
-    def verify(reloaded: Repo) -> Optional[str]:
+    def verify(reloaded: Repo) -> str | None:
         sealed = reloaded.find(document.id)
         if sealed is None or sealed.status != target:
             return f"{document.id} does not have status '{target}' after the edit"
@@ -282,9 +285,7 @@ def approve(repo: Repo, doc_id: str, approver: str) -> List[str]:
     return [f"{document.id}: {document.status} -> {target} (by {approver}, {digest})"]
 
 
-def new_document(
-    repo: Repo, kind: str, title: str, owner: Optional[str] = None
-) -> Path:
+def new_document(repo: Repo, kind: str, title: str, owner: str | None = None) -> Path:
     title = title.strip()
     if not title:
         raise SpecctlError("a title is required")
@@ -337,7 +338,7 @@ def _write_checked(
     original: str,
     text: str,
     doc_id: str,
-    verify: Optional[Callable[[Repo], Optional[str]]] = None,
+    verify: Callable[[Repo], str | None] | None = None,
 ) -> None:
     """Write an edit, re-validate the document and roll back if anything is wrong."""
     path.write_text(text, encoding="utf-8")
@@ -373,17 +374,17 @@ def _write_checked(
 
 def task_brief(repo: Repo, task: Task) -> str:
     plan = repo.plan_of(task)
-    dependencies = (
-        ", ".join(
-            f"{dependency} ({repo.tasks[dependency].status if dependency in repo.tasks else 'missing'})"
-            for dependency in task.depends_on
-        )
-        or "none"
-    )
+    dependency_items = []
+    for dependency in task.depends_on:
+        dependency_task = repo.tasks.get(dependency)
+        status = dependency_task.status if dependency_task is not None else "missing"
+        dependency_items.append(f"{dependency} ({status})")
+    dependencies = ", ".join(dependency_items) or "none"
     lines = [
         f"# {task.id}: {task.title}",
         "",
-        f"- Plan: {plan.id} - {plan.title} ({plan.path.as_posix()}), status: {plan.status}",
+        f"- Plan: {plan.id} - {plan.title} "
+        f"({plan.path.as_posix()}), status: {plan.status}",
         f"- Task status: {task.status}",
         f"- Depends on: {dependencies}",
         f"- Agent: {task.agent} (.github/agents/{task.agent}.agent.md)",
@@ -410,9 +411,9 @@ def task_brief(repo: Repo, task: Task) -> str:
         "## Workflow",
         "",
         f"- Start:  make specs-task ID={task.id} STATUS=in-progress",
-        f"- Finish: verify every acceptance criterion, run the quality gates, then "
+        "- Finish: verify every acceptance criterion, run the quality gates, then "
         f"make specs-task ID={task.id} STATUS=done",
-        f'- Stuck:  make specs-task ID={task.id} STATUS=blocked REASON="<why>" and stop',
+        f'- Stuck: make specs-task ID={task.id} STATUS=blocked REASON="<why>" and stop',
         f"- Commit: {task.id}: {task.title}",
     ]
     return "\n".join(lines).rstrip() + "\n"

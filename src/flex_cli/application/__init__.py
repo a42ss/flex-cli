@@ -1,5 +1,3 @@
-from typing import Optional
-
 from flex_framework.api.application import ApplicationInterface, T
 from flex_framework.application import ApplicationBootstrap as BaseApplicationBootstrap
 from flex_framework.application.constants import APP_CLI_ENTRY_POINT
@@ -35,7 +33,7 @@ class SimpleApplicationRuner(ApplicationInterface[CliResponse]):
     entry_point: str
 
     def __init__(
-        self, entry_point: str, default_handler: object, params: Optional[dict] = None
+        self, entry_point: str, default_handler: object, params: dict | None = None
     ):
         if params is None:
             params = {}

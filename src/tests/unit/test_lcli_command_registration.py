@@ -16,7 +16,7 @@ def _run_lcli(
     env = os.environ.copy()
     env["HOME"] = str(home)
     env["PYTHONPATH"] = os.pathsep.join(str(path) for path in pythonpath)
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed arguments.
         [sys.executable, "-m", "lcli", *args],
         cwd=cwd,
         env=env,
@@ -111,7 +111,7 @@ def test_ansible_builder_registers_once_with_optional_dependency_stubs(
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC)
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed code.
         [sys.executable, "-c", script],
         cwd=tmp_path,
         env=env,

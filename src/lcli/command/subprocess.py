@@ -58,7 +58,9 @@ class CommandRunner:
 
             if self._command.type == "bash-script":
                 script = self._command.args.get("script")
-                process = subprocess.Popen(script, shell=True, cwd=cwd, env=os.environ)
+                process = subprocess.Popen(  # noqa: S602 -- Configured bash scripts require a shell.
+                    script, shell=True, cwd=cwd, env=os.environ
+                )
                 process.communicate()
                 if process.returncode is not None and process.returncode != 0:
                     raise CommandFailedError(process.returncode)
@@ -68,14 +70,16 @@ class CommandRunner:
                 output_type = "list"
 
             if output_type is None or output_type == "implicit":
-                process = subprocess.Popen(command, shell=True, cwd=cwd, env=os.environ)
+                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
+                    command, shell=True, cwd=cwd, env=os.environ
+                )
                 process.communicate()
                 if process.returncode is not None and process.returncode != 0:
                     raise CommandFailedError(process.returncode)
                 return
 
             if output_type == "list":
-                process = subprocess.Popen(
+                process = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
                     command,
                     shell=True,
                     env=os.environ,
@@ -94,7 +98,7 @@ class CommandRunner:
                 return list_parts
 
             if output_type == "json":
-                p = subprocess.Popen(
+                p = subprocess.Popen(  # noqa: S602 -- Configured commands require shell syntax.
                     command,
                     shell=True,
                     env=os.environ,
@@ -117,21 +121,18 @@ class CommandRunner:
             for param in params:
                 param_object = params.get_param(param)
                 param_name = param_object.name
-                if param_name != "":
-                    if param_name[1:] in args:
-                        param_value = args[param_name[1:]]
-                        if param_object.output_format is not None and len(
-                            param_object.output_format
-                        ):
-                            value_template = Template(param_object.output_format)
-                            command = command + value_template.substitute(
-                                {"value": param_value, "name": param_name}
-                            )
-                        else:
-                            command = (
-                                command + " " + param_name + ' "' + param_value + '"'
-                            )
-                        continue
+                if param_name != "" and param_name[1:] in args:
+                    param_value = args[param_name[1:]]
+                    if param_object.output_format is not None and len(
+                        param_object.output_format
+                    ):
+                        value_template = Template(param_object.output_format)
+                        command = command + value_template.substitute(
+                            {"value": param_value, "name": param_name}
+                        )
+                    else:
+                        command = command + " " + param_name + ' "' + param_value + '"'
+                    continue
 
                 answer_list = [command]
 

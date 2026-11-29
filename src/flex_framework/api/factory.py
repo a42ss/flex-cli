@@ -1,4 +1,4 @@
-from typing import Generic, Optional, Type, TypeVar
+from typing import Generic, TypeVar
 
 from pinject.object_graph import ObjectGraph
 
@@ -20,7 +20,7 @@ class Factory(Generic[T]):
             Factory.object_manager = ObjectManagerFactory.object_manager
         self.uses_object_manager = uses_object_manager
 
-    def create(self, class_name: Type[T], data: Optional[dict] = None) -> T:
+    def create(self, class_name: type[T], data: dict | None = None) -> T:
         try:
             if self.uses_object_manager is True:
                 try:
@@ -29,8 +29,10 @@ class Factory(Generic[T]):
                     current_object = class_name()
             else:
                 current_object = class_name()
-        except ObjectManagerException:
-            raise FactoryException("Object creation failed for: " + str(class_name))
+        except ObjectManagerException as exception:
+            raise FactoryException(
+                "Object creation failed for: " + str(class_name)
+            ) from exception
 
         if data is not None:
             for key, value in data.items():

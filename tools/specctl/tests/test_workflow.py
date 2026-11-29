@@ -212,8 +212,8 @@ def test_make_targets_pass_arguments_literally(spec_repo):
         for k, v in os.environ.items()
         if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL")
     }
-    result = subprocess.run(
-        [
+    result = subprocess.run(  # noqa: S603 -- Controlled Makefile fixture uses fixed arguments.
+        [  # noqa: S607 -- The test intentionally resolves make through PATH.
             "make",
             "-s",
             "specs-task",

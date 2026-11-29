@@ -1,6 +1,5 @@
 import copy
 import os
-from typing import Dict, Optional
 
 from lcli.exceptions import LcliException
 
@@ -9,18 +8,20 @@ class ConfigException(LcliException):
     pass
 
 
-class ConfigNamespaces(object):
+class ConfigNamespaces:
     COMMANDS: str = "commands"
 
 
-class Config(object):
+class Config:
     """
-    Base config command for projects, extend to achieve the needed flexible, extensible data object
+    Base project config; extend it to provide flexible, extensible data objects.
     """
 
     _config: dict
 
-    def __init__(self, config_data: dict = {}):
+    def __init__(self, config_data: dict | None = None):
+        if config_data is None:
+            config_data = {}
         self._config = config_data
 
     def __getitem__(self, key: str) -> "Config":
@@ -41,7 +42,7 @@ class Config(object):
         :param property_name:
         :return:
         """
-        if property_name not in self._config.keys():
+        if property_name not in self._config:
             return None
         return self._config[property_name]
 
@@ -68,7 +69,7 @@ class Config(object):
     def get(self, path=None, default=None):
         """
         Return the config found on a given path
-        :param path: can be a string separated by / or list of config codes on the needed path
+        :param path: slash-separated string or list of config codes
         :param default:
         :return: mixed
         """
@@ -107,7 +108,7 @@ class Config(object):
 class CommandsConfig(Config):
     """
     Used as commands config holder on the application for commands namespace scope
-    A config namespace will be a file name found and loaded form configs directories defined: in global, user, or local place
+    A config namespace is loaded from a global, user, or local config directory.
     """
 
     class Constants:
@@ -130,28 +131,24 @@ class CommandsConfig(Config):
 
     def is_command_group_available(self, group_name: str) -> bool:
         available_groups = self.get_available_groups()
-        if group_name != "" and (
+        return group_name != "" and (
             len(available_groups) == 0
             or available_groups == "all"
             or "all" in available_groups
             or group_name in available_groups
-        ):
-            return True
-        return False
+        )
 
     def is_command_available(self, command_name: str) -> bool:
         available_commands = self.get_available_commands()
-        if (
+        return (
             len(available_commands) == 0
             or available_commands == "all"
             or "all" in available_commands
             or command_name in available_commands
-        ):
-            return True
-        return False
+        )
 
 
-class ConfigReader(object):
+class ConfigReader:
     """
     Read the configuration from the files, this is the base functionality
     """
@@ -214,12 +211,14 @@ class YamlConfigReader(ConfigReader):
 
         config = {}
         if os.path.exists(self._config_file):
-            with open(self._config_file, "r") as yml_file_stream:
+            with open(self._config_file) as yml_file_stream:
                 config = yaml.safe_load(yml_file_stream)
             try:
                 validate(config, schema)
             except ValidationError as e:
-                raise ConfigValidationError(self._config_file, e.message, list(e.path))
+                raise ConfigValidationError(
+                    self._config_file, e.message, list(e.path)
+                ) from e
         else:
             if self.required:
                 raise ConfigException(
@@ -443,7 +442,7 @@ class CommandParamChoicesCmd(Config):
 
 
 class CommandCollection(Config):
-    _config: Dict[str, Command]
+    _config: dict[str, Command]
 
     def __init__(self, commands: dict):
         _commands = {}
@@ -466,7 +465,7 @@ class CommandCollection(Config):
             _commands[command_key] = Command(command_key, command)
         super().__init__(_commands)
 
-    def get_all(self) -> Dict[str, Command]:
+    def get_all(self) -> dict[str, Command]:
         """
 
         :return: Dict[str, CommandConfig]
@@ -493,9 +492,9 @@ class CommandCollection(Config):
 
     def get_commands_names_in_path(
         self,
-        path: Optional[list] = None,
+        path: list | None = None,
         ignored_commands=None,
-        available_groups: list = [],
+        available_groups: list | None = None,
     ) -> dict:
         """
         Get commands names available in a given path
@@ -505,6 +504,8 @@ class CommandCollection(Config):
         :param available_groups:
         :return: dict containing commands names
         """
+        if available_groups is None:
+            available_groups = []
         if ignored_commands is None:
             ignored_commands = ["-i", "-v", "-version", "--version", "h", "cli_info"]
         if path is None:
@@ -524,9 +525,9 @@ class CommandCollection(Config):
         available_groups=None,
     ) -> dict:
         """
-        Returns the directly/first accessible commands for a command list
-        Commands of type group are not needed to address a command in commands hierarchy
-        For this reason the first level command for a command list are the first level commands that are not group
+        Return the directly accessible commands in a command list.
+
+        Group commands are omitted so nested commands can be addressed directly.
 
         :param commands_list:
         :param ignored_commands:
@@ -555,7 +556,7 @@ class CommandCollection(Config):
         return result
 
     def get_command_collection_by_path(
-        self, path: Optional[list] = None, return_deepest=False
+        self, path: list | None = None, return_deepest=False
     ) -> "CommandCollection":
         """
         Return the list of commands accessed by a given path for invocation
@@ -574,7 +575,7 @@ class CommandCollection(Config):
     def _get_command_collection_by_path(
         self,
         commands_list: "CommandCollection",
-        path: Optional[list] = None,
+        path: list | None = None,
         return_deepest=False,
     ) -> "CommandCollection":
         """
@@ -586,11 +587,10 @@ class CommandCollection(Config):
         :return:
         :raise: lcli.exception.ConfigException
         """
-        key_index = 0
         if path is None:
             path = []
         path = list(path)
-        for key in path:
+        for key_index, key in enumerate(path):
             if commands_list and len(commands_list) > 0 and key in commands_list:
                 command = commands_list.get_command(key)
                 commands_list = command.commands
@@ -608,11 +608,10 @@ class CommandCollection(Config):
                     if return_deepest:
                         return commands_list
                     raise ConfigException("Broken command path")
-            key_index += 1
         return commands_list
 
     def get_command_by_path(
-        self, path: Optional[list] = None, return_first_executable=False
+        self, path: list | None = None, return_first_executable=False
     ):
         """
         Return the command accessed by a given path
@@ -631,7 +630,7 @@ class CommandCollection(Config):
     def _get_command_by_path(
         self,
         commands_list: "CommandCollection",
-        path: Optional[list] = None,
+        path: list | None = None,
         return_first_executable=False,
     ):
         """

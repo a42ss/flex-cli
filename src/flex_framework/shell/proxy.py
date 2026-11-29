@@ -52,9 +52,9 @@ class SimpleShellProxy:
             if len(arguments):
                 command += " " + " ".join(arguments)
         try:
-            return subprocess.call(
+            return subprocess.call(  # noqa: S602 -- This proxy intentionally executes shell commands.
                 command,
-                shell=True,
+                shell=True,  # noqa: S602 -- This proxy intentionally executes shell commands.
                 env=self.env,
                 executable=self.env.get("SHELL"),
                 cwd=cwd,

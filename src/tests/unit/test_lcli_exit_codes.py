@@ -65,7 +65,7 @@ def test_fire_mode_propagates_configured_exit_codes(
     env["HOME"] = str(tmp_path)
     env["PYTHONPATH"] = os.pathsep.join((str(tmp_path), str(SRC)))
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests launch the current interpreter with fixed arguments.
         [sys.executable, "-m", "lcli", "-d", "demo", subcommand],
         cwd=tmp_path,
         env=env,

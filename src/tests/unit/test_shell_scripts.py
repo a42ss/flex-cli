@@ -41,7 +41,7 @@ def test_alias_script_preserves_arguments(tmp_path: Path, bash_executable: str) 
     env["PATH"] = os.pathsep.join(
         (str(Path(bash_executable).parent), env.get("PATH", ""))
     )
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests invoke a controlled shell fixture.
         [bash_executable, str(alias_link), "a b", '"q"', "$HOME"],
         cwd=tmp_path,
         env=env,
@@ -91,7 +91,7 @@ def test_proxy_script_passes_container_and_arguments(
         )
     )
     original_arguments = ["a b", "$HOME"]
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 -- Tests invoke a controlled shell fixture.
         [bash_executable, str(proxy_link), *original_arguments],
         cwd=tmp_path,
         env=env,

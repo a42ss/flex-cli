@@ -1,7 +1,6 @@
 import errno
 import logging
 import os
-from typing import Dict, Optional, Type
 
 import pinject
 
@@ -30,7 +29,7 @@ class LoggerFactory(Factory):
         super().__init__()
 
     def create(
-        self, class_name: Type[Logger] = Logger, data: Optional[dict] = None
+        self, class_name: type[Logger] = Logger, data: dict | None = None
     ) -> Logger:
         if data is None:
             data = self.get_logger_config("application")
@@ -65,7 +64,7 @@ class LoggerFactory(Factory):
         return self.setup_logger(logger_config)
 
     def get_logger_config(self, logger_id: str):
-        logger_config: Dict[str, str] = {}
+        logger_config: dict[str, str] = {}
         logger_config_defaults = {
             "application_name": "flex-cli",
             "path": os.path.join(".flex-cli", "log"),

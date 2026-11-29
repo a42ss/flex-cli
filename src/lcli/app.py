@@ -24,7 +24,7 @@ class AppException(Exception):
     pass
 
 
-class Output(object):
+class Output:
     @staticmethod
     def print(message: str, args: list):
         print(message.format(*args))
@@ -121,10 +121,9 @@ class App:
     def init_default_flags(self):
         to_remove_args = []
         for flag in sys.argv:
-            if flag[0] == "-":
-                if flag in self._available_flags:
-                    self._flags[flag] = flag
-                    to_remove_args.append(flag)
+            if flag[0] == "-" and flag in self._available_flags:
+                self._flags[flag] = flag
+                to_remove_args.append(flag)
         for flag in to_remove_args:
             sys.argv.remove(flag)
 
@@ -183,7 +182,7 @@ class App:
     def discover_configuration_file(cls, directory: str):
         result = []
         if os.path.isdir(directory):
-            for root, dirs, files in os.walk(directory):
+            for _, _, files in os.walk(directory):
                 for file in files:
                     if file.endswith(".yml"):
                         result.append(os.path.join(directory, file))
@@ -215,18 +214,22 @@ class App:
             for key in config_files[1:]:
                 config_reader = YamlConfigReader(key, schema_file=schema_file)
                 config_object.overwrite(config_reader.get_config())
-        except ConfigValidationError as e:
-            self.logger.error(e)
+        except ConfigValidationError as exception:
+            self.logger.error(exception)
             self.output.print(
                 "Configuration error: {0} at {1} in file {2}",
-                [e.message, "/".join(e.error_path), e.file_path],
+                [
+                    exception.message,
+                    "/".join(exception.error_path),
+                    exception.file_path,
+                ],
             )
             raise AppException(
                 self.output.format(
                     "Unable to configure application. Fix errors in config file. {}",
-                    [e.file_path],
+                    [exception.file_path],
                 )
-            )
+            ) from exception
 
         if not self.is_debug_enabled() and cache is not None:
             cache.save(config_object.get_all())

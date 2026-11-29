@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import os
-from typing import List, Optional, Type
 
 from .api.factory import Factory
 from .config.exception import FilesystemException
 
 
 class FilePermission:
-    _stat: Optional[os.stat_result] = None
-    file: Optional[str] = None
+    _stat: os.stat_result | None = None
+    file: str | None = None
 
     def get_stat(self):
         if self._stat is None:
@@ -35,8 +34,8 @@ class FilePermission:
 class FilePermissionFactory(Factory):
     def create(
         self,
-        class_name: Type[FilePermission] = FilePermission,
-        data: Optional[dict] = None,
+        class_name: type[FilePermission] = FilePermission,
+        data: dict | None = None,
     ) -> FilePermission:
         return super().create(class_name, data)
 
@@ -52,12 +51,12 @@ class FileDiscoveryChecks(tuple):
         user_access: int,
         others_allow: int,
         others_deny: int,
-        extensions: List[str],
+        extensions: list[str],
     ):
         pass
 
     @staticmethod
-    def __new__(cls: Type, *args, **kwargs):
+    def __new__(cls: type, *args, **kwargs):
         return tuple.__new__(FileDiscoveryChecks, args)
 
     user_access: property = property(lambda self: self[0])
@@ -73,13 +72,13 @@ class FileDiscovery:
         self.file_permission_factory = file_permission_factory
 
     def get_available_files(
-        self, directories: List[str], file_checks: Optional[FileDiscoveryChecks] = None
-    ) -> List[str]:
+        self, directories: list[str], file_checks: FileDiscoveryChecks | None = None
+    ) -> list[str]:
         result = []
 
         for directory in directories:
             if os.path.isdir(directory):
-                for root, dirs, files in os.walk(directory):
+                for root, _, files in os.walk(directory):
                     for file in files:
                         file_abs_path = os.path.join(root, file)
                         file_permission = self.file_permission_factory.create(
@@ -90,8 +89,8 @@ class FileDiscovery:
                         ):
                             if not file_permission.access(file_checks.user_access):
                                 raise FilesystemException(
-                                    "Execute permission missing for current user on file: "
-                                    + file_abs_path
+                                    "Execute permission missing for current user "
+                                    "on file: " + file_abs_path
                                 )
 
                             if file_permission.check_others_have(

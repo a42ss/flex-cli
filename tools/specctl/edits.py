@@ -8,12 +8,10 @@ from __future__ import annotations
 
 import json
 import re
-from typing import List, Optional
 
 import yaml
 
 from .parser import FENCE_OPEN_RE, SpecctlError, closes_fence, fence_mask
-
 
 SAFE_PLAIN_RE = re.compile(r"[A-Za-z0-9][\w .,/()+-]*")
 TRAILING_COMMENT_RE = re.compile(r"\s+#.*$")
@@ -38,7 +36,7 @@ def _trailing_comment(line: str) -> str:
     return match.group(0) if match else ""
 
 
-def _front_end(lines: List[str]) -> int:
+def _front_end(lines: list[str]) -> int:
     if not lines or lines[0].strip() != "---":
         raise SpecctlError("document has no YAML front matter")
     for index in range(1, len(lines)):
@@ -47,7 +45,7 @@ def _front_end(lines: List[str]) -> int:
     raise SpecctlError("document has unterminated YAML front matter")
 
 
-def _value_end(lines: List[str], index: int, end: int) -> int:
+def _value_end(lines: list[str], index: int, end: int) -> int:
     """Return the index after the last line of the YAML value of the key at `index`.
 
     Indented continuation lines belong to the value, including blank lines inside block
@@ -64,7 +62,7 @@ def _value_end(lines: List[str], index: int, end: int) -> int:
 
 
 def _replace_key(
-    lines: List[str], start: int, end: int, key: str, new_lines: Optional[List[str]]
+    lines: list[str], start: int, end: int, key: str, new_lines: list[str] | None
 ) -> bool:
     """Replace (or delete, if new_lines is None) a top-level key and its whole value.
 
@@ -82,7 +80,7 @@ def _replace_key(
     return False
 
 
-def set_front_lines(text: str, key: str, new_lines: Optional[List[str]]) -> str:
+def set_front_lines(text: str, key: str, new_lines: list[str] | None) -> str:
     lines = text.split("\n")
     end = _front_end(lines)
     if not _replace_key(lines, 1, end, key, new_lines) and new_lines:
@@ -94,7 +92,7 @@ def set_front_value(text: str, key: str, rendered: str) -> str:
     return set_front_lines(text, key, [f"{key}: {rendered}"])
 
 
-def set_task_value(text: str, task_id: str, key: str, rendered: Optional[str]) -> str:
+def set_task_value(text: str, task_id: str, key: str, rendered: str | None) -> str:
     """Set (or remove, if rendered is None) a key in a task's ```yaml metadata block."""
     lines = text.split("\n")
     mask = fence_mask(lines, _front_end(lines) + 1)

@@ -17,7 +17,7 @@ class BannerApp(App):
         self._config_object = CommandsConfig(
             {"app_code": "demo", "app_space_separator": "", "figlet_font": "standard"}
         )
-        setattr(self, "__", SimpleNamespace(red=lambda text: text))
+        self.__ = SimpleNamespace(red=lambda text: text)
 
     def get_app_code(self) -> str:
         return "demo"

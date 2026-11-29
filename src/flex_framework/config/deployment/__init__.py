@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from types import ModuleType
-from typing import List
 
 from pinject import BindingSpec
 
@@ -15,7 +14,7 @@ class Deployment(Config):
         return DirectoriesConfig(self.get("dirs", {}))
 
     @property
-    def di_modules(self) -> List[ModuleType]:
+    def di_modules(self) -> list[ModuleType]:
         return self.get("di/modules", [])
 
     @property
@@ -27,13 +26,13 @@ class Deployment(Config):
         return self.get("input", {})
 
     @property
-    def di_classes(self) -> List[type]:
+    def di_classes(self) -> list[type]:
         return self.get("di/classes", [])
 
     @property
-    def di_binding_specs(self) -> List[BindingSpec]:
+    def di_binding_specs(self) -> list[BindingSpec]:
         binding_specs = self.get("di/binding_specs", [])
-        binding_specs_objects: List[BindingSpec] = []
+        binding_specs_objects: list[BindingSpec] = []
         for binding_spec in binding_specs:
             if callable(binding_spec):
                 binding_spec_object = binding_spec(self)
@@ -43,9 +42,9 @@ class Deployment(Config):
 
 class DiConfig(Deployment):
     @property
-    def classes(self) -> List[type]:
+    def classes(self) -> list[type]:
         return self.get("classes", [])
 
     @property
-    def modules(self) -> List[ModuleType]:
+    def modules(self) -> list[ModuleType]:
         return self.get("modules", [])

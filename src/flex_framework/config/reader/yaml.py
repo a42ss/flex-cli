@@ -23,12 +23,14 @@ class YamlConfigReader(ConfigReader):
 
         config = {}
         if os.path.exists(self._config_file):
-            with open(self._config_file, "r") as yml_file_stream:
+            with open(self._config_file) as yml_file_stream:
                 config = yaml.safe_load(yml_file_stream)
             try:
                 validate(config, schema)
             except ValidationError as e:
-                raise ConfigValidationError(self._config_file, e.message, list(e.path))
+                raise ConfigValidationError(
+                    self._config_file, e.message, list(e.path)
+                ) from e
         else:
             if self.required:
                 raise ConfigException(

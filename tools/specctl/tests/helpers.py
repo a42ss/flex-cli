@@ -1,8 +1,7 @@
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 from tools.specctl.parser import load_repo
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

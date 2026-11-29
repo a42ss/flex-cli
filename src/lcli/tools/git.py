@@ -6,11 +6,13 @@ from lcli.tools import BaseTool
 
 def _shell_execute(command: str, output: bool = False):
     if output:
-        return subprocess.Popen(
+        return subprocess.Popen(  # noqa: S602 -- Git commands intentionally use the shell.
             command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
         )
     else:
-        return subprocess.call(command, shell=True)
+        return subprocess.call(  # noqa: S602 -- Git commands intentionally use the shell.
+            command, shell=True
+        )
 
 
 class Git(BaseTool):
@@ -35,10 +37,7 @@ class Git(BaseTool):
 
     def commit(self, message: str = ""):
         """Commit changes with message or ask for it"""
-        if message != "":
-            cmd = 'git commit -m "' + message + '"'
-        else:
-            cmd = "git commit"
+        cmd = 'git commit -m "' + message + '"' if message != "" else "git commit"
         _shell_execute(cmd)
 
     def add(self):

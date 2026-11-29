@@ -28,7 +28,9 @@ class StandaloneExecutable:
         if flex_cli_debug is not None:
             print(arguments)
 
-        subprocess_execution = subprocess.run(arguments)
+        subprocess_execution = subprocess.run(  # noqa: S603 -- Executable is an explicit environment override.
+            arguments
+        )
 
         if flex_cli_debug is not None:
-            print("The exit code was: %d" % subprocess_execution.returncode)
+            print(f"The exit code was: {subprocess_execution.returncode}")

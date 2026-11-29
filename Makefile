@@ -9,8 +9,8 @@ help:
 	@echo "  help         list available targets"
 	@echo "  setup        sync all uv dependency groups"
 	@echo "  test         run pytest with coverage reports and the 63% floor"
-	@echo "  lint         run isort, Black, Flake8, mypy and Bandit"
-	@echo "  format       apply isort and Black formatting"
+	@echo "  lint         run Ruff, mypy and Bandit"
+	@echo "  format       apply Ruff import sorting and formatting"
 	@echo "  typecheck    run mypy"
 	@echo "  security     run Bandit"
 	@echo "  check        run tests, lint and spec validation"
@@ -32,15 +32,14 @@ test: setup
 	uv run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli
 
 lint: setup
-	uv run isort --profile=black --check-only src
-	uv run black --check src --diff
-	uv run flake8 --ignore=W503,E501,E203 src
+	uv run ruff check src tools
+	uv run ruff format --check src tools
 	uv run mypy src --ignore-missing-imports
 	uv run bandit -r src -c pyproject.toml
 
 format: setup
-	uv run isort --profile=black src
-	uv run black src
+	uv run ruff check --select I --fix src tools
+	uv run ruff format src tools
 
 typecheck: setup
 	uv run mypy src --ignore-missing-imports

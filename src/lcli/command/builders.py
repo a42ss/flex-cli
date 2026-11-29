@@ -1,5 +1,4 @@
 from pydoc import locate
-from typing import Dict, List
 
 from lcli.app import App
 from lcli.config import Command
@@ -8,7 +7,7 @@ from lcli.exceptions import BuilderException
 
 class BaseBuilder:
     """
-    Build various type of objects to use them in Fire application mode
+    Build objects for use in Fire application mode.
     Mandatory to define the command_type for each builder
     """
 
@@ -28,22 +27,22 @@ class BaseBuilder:
     def locate(cls, path: str):
         try:
             return locate(path)
-        except Exception:
+        except Exception as exception:
             raise BuilderException(
                 "Invalid configuration provided for command. Path "
                 + path
                 + " could not be loaded."
-            )
+            ) from exception
 
 
-class CommandBuilderFactory(object):
+class CommandBuilderFactory:
     """
-    Create instances of builders responsible to construct objects for fire application mode
+    Create builder instances that construct objects for Fire application mode.
     """
 
     _app: App
-    _builders_available: List[BaseBuilder] = []
-    _builders_instances_cache: Dict[str, BaseBuilder] = {}
+    _builders_available: list[BaseBuilder] = []
+    _builders_instances_cache: dict[str, BaseBuilder] = {}
 
     def __init__(self, app: App) -> None:
         self._app = app
@@ -51,7 +50,7 @@ class CommandBuilderFactory(object):
     @staticmethod
     def register_builder(class_ref):
         """
-        Register your custom builder for command type, this should be called before first usage
+        Register a custom builder for a command type before first use.
 
         :param class_ref:
         :return:
@@ -61,7 +60,7 @@ class CommandBuilderFactory(object):
 
     def create(self, command: Command) -> BaseBuilder:
         """
-        Create the first builder that can construct the command object for current command
+        Create         Return the first builder that can construct this command.
 
         :param command:
         :return:
@@ -76,7 +75,7 @@ class CommandBuilderFactory(object):
 
     def get_builder(self, builder) -> BaseBuilder:
         """
-        Return builder object by class, and keep cache of instantiated objects
+        Return a builder object by class and cache instantiated objects.
 
         :param builder:
         :return:
@@ -88,8 +87,8 @@ class CommandBuilderFactory(object):
 
 class LcliBuilder(BaseBuilder):
     """
-    This builder is responsible to construct objects located in lcli.tools namespace
-    Usually extended form lcli.tools.Base.BaseTool
+    This builder constructs objects in the lcli.tools namespace, usually subclasses of
+    lcli.tools.Base.BaseTool.
     """
 
     command_type: str = Command.Constants.TYPES.LCLI
@@ -118,7 +117,7 @@ class SimpleBuilder(BaseBuilder):
 
 class WrappersBuilder(BaseBuilder):
     """
-    This will build a "virtual" command object capable to execute commands form configuration
+    Build virtual commands that execute configured commands.
     """
 
     command_type: str = Command.Constants.TYPES.WRAPPER
@@ -145,4 +144,4 @@ class WrappersBuilder(BaseBuilder):
 
         except Exception as e:
             self._app.logger.warning(e)
-            raise BuilderException("Unable to build command: " + command.name)
+            raise BuilderException("Unable to build command: " + command.name) from e

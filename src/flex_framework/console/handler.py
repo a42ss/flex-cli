@@ -1,5 +1,4 @@
 from abc import ABCMeta
-from typing import Optional, Type
 
 import pinject
 
@@ -34,7 +33,7 @@ class DebugHandler(Handler):
 
 
 class HandlerFactory(Factory[Handler]):
-    def create(self, class_name: Type[Handler], data: Optional[dict] = None) -> Handler:
+    def create(self, class_name: type[Handler], data: dict | None = None) -> Handler:
         return super().create(class_name, data)
 
 
@@ -66,9 +65,11 @@ class HandlerRouter:
                 return self.create_handler(handler_str)
         except HandlerNotFoundException:
             pass
-        except HandlerException as e:
-            self._logger.exception(e)
-            raise GeneralException("Unable to find the requested handler")
+        except HandlerException as exception:
+            self._logger.exception(exception)
+            raise GeneralException(
+                "Unable to find the requested handler"
+            ) from exception
 
         return self.get_default_handler()
 
@@ -86,7 +87,7 @@ class HandlerRouter:
         except Exception as exception:
             raise HandlerException(
                 "Unable to find a handler for: " + handler, exception
-            )
+            ) from exception
 
     def get_default_handler(self):
         default_handler = self._deployment_config.get(
@@ -102,11 +103,9 @@ class HandlerRouter:
         handlers = self._deployment_config.get(HandlerInterface.Const.HANDLERS)
         if not isinstance(handlers, dict):
             raise HandlerException("Invalid handler configuration")
-        current_handler: Optional[dict] = handlers
-        step = 0
+        current_handler: dict | None = handlers
         path_length = len(path)
-        for item in path:
-            step += 1
+        for step, item in enumerate(path, start=1):
             if not isinstance(current_handler, dict) or item not in current_handler:
                 raise HandlerNotFoundException("Handler not found")
             handler = current_handler.get(item)

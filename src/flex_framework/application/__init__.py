@@ -1,6 +1,5 @@
 import os
 import sys
-from typing import Optional
 
 from flex_framework.console.input import Input
 
@@ -46,7 +45,7 @@ class ApplicationBootstrap:
     def create(
         current_working_dir: str,
         params=None,
-        object_manager_factory: Optional[ObjectManagerFactory] = None,
+        object_manager_factory: ObjectManagerFactory | None = None,
     ):
         if params is None:
             params = {}

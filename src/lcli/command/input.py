@@ -5,11 +5,11 @@ from lcli.config import CommandArgsParams, Config, ConfigException
 from lcli.input.prompt import AskQuestions
 
 
-class ParametersReader(object):
+class ParametersReader:
     _params: CommandArgsParams
     _defaults: Config
 
-    class Factory(object):
+    class Factory:
         @classmethod
         def create(
             cls, params: CommandArgsParams, defaults: Config
@@ -32,9 +32,11 @@ class ParametersReader(object):
                         answers[param] = self._defaults.get(
                             param_object.get("config_path")
                         )
-                    except ConfigException:
+                    except ConfigException as exception:
                         if param_object.get("required", False):
-                            raise RequiredParameterException(param_object)
+                            raise RequiredParameterException(
+                                param_object
+                            ) from exception
                         continue
 
                 if param_object.type == "input":
@@ -52,7 +54,9 @@ class ParametersReader(object):
                         and not param_object.choices_cmd.is_empty()
                     ):
                         choices_cmd = param_object.choices_cmd
-                        stdout = subprocess.check_output(choices_cmd.command.split())
+                        stdout = subprocess.check_output(  # noqa: S603 -- Configured completion commands are intentional.
+                            choices_cmd.command.split()
+                        )
                         out = stdout.decode()
                         choices_result = [
                             b.strip(choices_cmd.filter["strip"])

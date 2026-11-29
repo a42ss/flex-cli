@@ -1,4 +1,4 @@
-class Calculator(object):
+class Calculator:
     """A simple calculator class."""
 
     def double(self, number):
@@ -11,7 +11,7 @@ class Calculator(object):
         print(json.dumps(["double", "Calculator12"], sort_keys=True))
         exit(0)
 
-    class Calculator2(object):
+    class Calculator2:
         """A simple calculator class."""
 
         def double(self, number):
