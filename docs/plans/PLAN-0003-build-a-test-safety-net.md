@@ -155,7 +155,7 @@ agent: implementer
 ### PLAN-0003-T06: Test handler routing and bootstrap error mapping
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
