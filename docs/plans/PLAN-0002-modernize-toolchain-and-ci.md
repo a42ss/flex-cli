@@ -10,7 +10,7 @@ depends_on: [PLAN-0001]
 approval:
   by: georgebabarus
   date: 2026-11-29
-  digest: "sha256:18dbedf5db59ca11cac2aec506eb76553ed9578a20bd2ee74365ab7e1cb7940c"
+  digest: "sha256:031a31b56f51974a522dd05b093c5fe5e9bd0e92fe505aec6fa8b7069cd00cfc"
 ---
 
 # PLAN-0002: Modernize the toolchain and CI/CD
@@ -36,6 +36,15 @@ does not replace the toolchain criticized by the
 [ADR-0004](../architecture/decisions/ADR-0004-packaging-and-toolchain.md) defines the target, and
 [ADR-0003](../architecture/decisions/ADR-0003-supported-python-versions.md) requires testing
 every supported CPython (3.11–3.15).
+
+On a clean uv environment, `make setup` succeeds and the 64-test suite passes with 63.93%
+coverage, but the current full check is not green: Black requests formatting in 15 files,
+Flake8 reports seven E721 findings, and mypy reports two errors for the `Input.instance`
+singleton attribute. The legacy [python-publish.yml](../../.github/workflows/python-publish.yml)
+also still installs and builds with Poetry. T14 captures the existing code-quality repairs as a
+separate prerequisite; T02 then replaces the Makefile interface and updates its direct
+documentation/workflow call sites. Neither task may disable checks globally or lower the
+coverage floor.
 
 ## Goals
 
@@ -69,12 +78,13 @@ every supported CPython (3.11–3.15).
 Migrate in this order:
 
 1. metadata and locking (T01);
-2. the Makefile interface (T02), so the agent and developer commands change only once;
-3. the quality tools and dependencies (T03–T05);
-4. CI and dependency automation (T06, T07);
-5. self-contained images and portable Docker archives (T10, T13);
-6. releases to both package registries (T08);
-7. hooks, optional Jenkins pipelines and documentation (T09, T12, T11).
+2. repair the existing quality-gate baseline (T14);
+3. the Makefile interface (T02), so the agent and developer commands change only once;
+4. the quality tools and dependencies (T03–T05);
+5. CI and dependency automation (T06, T07);
+6. self-contained images and portable Docker archives (T10, T13);
+7. releases to both package registries (T08);
+8. hooks, optional Jenkins pipelines and documentation (T09, T12, T11).
 
 Python quality gates stay behind `make check`. Docker and Jenkins checks have separate targets,
 so ordinary development needs neither Docker nor a Jenkins controller, and image builds can run
@@ -110,13 +120,49 @@ agent: implementer
 - [ ] `uv sync --all-groups` followed by `uv run pytest` passes.
 - [ ] No Poetry or requirements files remain.
 
+### PLAN-0002-T14: Repair existing quality-gate failures
+
+```yaml
+status: todo
+depends_on: [PLAN-0002-T01]
+agent: implementer
+```
+
+- Bring the current Black formatting gate to green for the 15 files reported by
+  `uv run black --check src --diff`:
+  `src/flex_cli/__init__.py`, `src/flex_cli/etc/config.py`, `src/flex_cli/etc/env.py`,
+  `src/flex_framework/api/application.py`, `src/flex_framework/api/proxy.py`,
+  `src/flex_framework/config/__init__.py`, `src/flex_framework/api/factory.py`,
+  `src/flex_framework/console/input.py`, `src/lcli/command/__init__.py`,
+  `src/tests/integration/test_cli_smoke.py`, `src/tests/unit/test_flex_cli_version.py`,
+  `src/lcli/input/prompt_toolkit.py`,
+  `src/tests/unit/test_lcli_command_registration.py`,
+  `src/tests/unit/test_lcli_exit_codes.py` and `src/tests/unit/test_shell_scripts.py`.
+- Fix the seven Flake8 E721 findings in `src/flex_framework/config/model.py`,
+  `src/lcli/app.py`, `src/lcli/command/builders.py`, `src/lcli/config.py` and
+  `src/lcli/input/prompt.py`, preserving exact-type behavior.
+- Resolve the two mypy errors for the singleton attribute in
+  `src/flex_framework/console/input.py` without changing `Input` singleton behavior.
+- Add `src/tests/unit/test_input_singleton.py` to reset the singleton, construct `Input` twice
+  and verify both calls return the same instance.
+- Do not lower the coverage threshold or disable checks globally. T03 owns the Ruff migration
+  and its formatting-only commit.
+
+**Acceptance criteria**
+
+- [ ] `uv run black --check src --diff`, `uv run isort --check-only --profile=black --lines-after-imports=2 src`,
+      `uv run flake8 --ignore=W503,E501,E203 src` and
+      `uv run mypy src --ignore-missing-imports` all exit 0.
+- [ ] `uv run pytest --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli --cov-fail-under=63`
+      passes, including the singleton regression test.
+
 ### PLAN-0002-T02: Rewrite the Makefile on top of uv
 
 ```yaml
 status: blocked
-depends_on: [PLAN-0002-T01]
+depends_on: [PLAN-0002-T01, PLAN-0002-T14]
 agent: implementer
-blocked_reason: "The required clean setup/check gate fails on seven existing flake8 E721 findings and two existing mypy errors; resolving them belongs to the planned lint and typecheck tasks."
+blocked_reason: "Awaiting human review and approval of the amended plan; after approval, transition the task back to todo with make specs-task."
 ```
 
 - Provide the targets `help`, `setup` (`uv sync --all-groups`), `test`, `lint`, `format`,
@@ -126,13 +172,19 @@ blocked_reason: "The required clean setup/check gate fails on seven existing fla
 - Remove every reference to `venv/` and Poetry, and run `SPECCTL` with `uv run`.
 - Update the commands in `AGENTS.md`, `.github/skills/implement-next-task/SKILL.md` and
   `docs/development/ai-workflow.md`.
+- Replace Poetry setup/build commands in `.github/workflows/python-publish.yml` with uv
+  equivalents. Keep its existing release trigger and publishing behavior; T08 owns the release
+  workflow redesign.
 
 **Acceptance criteria**
 
-- [ ] From a clean clone, `make setup && make check` passes.
+- [ ] From a clean clone, `make setup && make check` passes, including the existing Black,
+      isort, Flake8, mypy and Bandit gates, spec validation, and pytest at the 63% coverage floor.
 - [ ] `make help` lists every target, and prints no errors when no environment exists yet.
 - [ ] `git grep -nE "venv/bin|poetry" -- Makefile AGENTS.md .github docs/development` finds
       nothing.
+- [ ] `uv build` and `uvx actionlint .github/workflows/python-publish.yml` pass. The workflow
+      retains its current release trigger and publishing step; its redesign remains in T08.
 
 ### PLAN-0002-T03: Replace black, isort and flake8 with ruff
 
