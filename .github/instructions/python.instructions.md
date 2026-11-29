@@ -6,7 +6,7 @@ applyTo: "src/**/*.py,tools/**/*.py,bin/**/*.py"
 
 - Code must run on every Python version in the CI matrix
   (`.github/workflows/python-package.yml`). Don't use syntax newer than the declared minimum.
-- Format with `make lint_fix` (black plus isort with `--profile=black --lines-after-imports=2`).
+- Format with `make format` (Black at 88 columns and isort with `--profile=black` default spacing).
 - Type-hint every new or changed function and keep `mypy` clean.
 - Never create a module `name.py` next to a package directory `name/`: the package silently
   shadows the module (this already happened, see `docs/reviews/2026-11-28-baseline-review.md`).

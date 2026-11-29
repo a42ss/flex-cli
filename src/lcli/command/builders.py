@@ -130,7 +130,7 @@ class WrappersBuilder(BaseBuilder):
             builder_name = wrapper_object.get("builder")
             if (
                 builder_name is not None
-                and type(builder_name) == str
+                and type(builder_name) is str
                 and len(builder_name)
             ):
                 builder = locate(builder_name)

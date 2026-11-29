@@ -6,7 +6,6 @@ from pathlib import Path
 
 import flex_cli
 
-
 SRC = Path(__file__).parents[2]
 
 

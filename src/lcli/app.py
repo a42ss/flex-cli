@@ -77,7 +77,7 @@ class App:
     ):
         if "flags" in init_params:
             init_flags = init_params["flags"]
-            if type(init_flags) == list:
+            if type(init_flags) is list:
                 for flag in init_flags:
                     self._flags[flag] = flag
 

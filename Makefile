@@ -79,10 +79,14 @@ update: $(VENV) $(POETRY) pyproject.toml
 	@echo Poetry install all requirements in $(VENV)
 	$(POETRY) update
 
+.PHONY: setup
+setup:
+	uv sync --all-groups
+
 .PHONY: test
-test: $(VENV) $(POETRY)
-	@echo POETRY: test
-	$(POETRY) run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli
+test: setup
+	@echo UV: test
+	uv run pytest --cov-report html --cov-report xml --cov-report term-missing --cov-fail-under $(COVERAGE_PERCENTAGE) --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli
 
 uninstall: $(VENV)
 	$(VENV)/bin/pip uninstall -y $(NAME)
@@ -136,39 +140,39 @@ dependency:
 	$(POETRY) -m poetry show --no-dev --tree
 
 .PHONY: lint
-lint: $(INSTALL_FLAG)
-	@echo POETRY: Start lint check
-	@echo POETRY: isort
-	$(POETRY) run isort --profile=black --lines-after-imports=2 --check-only ./src --virtual-env=$(VENV)
-	@echo POETRY: black
-	$(POETRY) run black --check ./src --diff
-	@echo POETRY: flake8
-	$(POETRY) run flake8 --ignore=W503,E501,E203 ./src
-	@echo POETRY: mypy
-	$(POETRY) run mypy ./src/ --ignore-missing-imports
-	@echo POETRY: bandit
-	$(POETRY) run bandit -r ./src -c pyproject.toml
-	@echo POETRY: Done the lint check
+lint: setup
+	@echo UV: Start lint check
+	@echo UV: isort
+	uv run isort --profile=black --check-only ./src
+	@echo UV: black
+	uv run black --check ./src --diff
+	@echo UV: flake8
+	uv run flake8 --ignore=W503,E501,E203 ./src
+	@echo UV: mypy
+	uv run mypy ./src/ --ignore-missing-imports
+	@echo UV: bandit
+	uv run bandit -r ./src -c pyproject.toml
+	@echo UV: Done the lint check
 
 .PHONY: lint_fix
-lint_fix: $(INSTALL_FLAG)
-	@echo POETRY: Start lint fix
-	@echo POETRY: isort
-	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	@echo POETRY: black
-	$(POETRY) run black ./src
-	@echo POETRY: flake8
-	$(POETRY) run flake8 --ignore=W503,E501,E203 ./src
-	@echo POETRY: mypy
-	$(POETRY) run mypy ./src --ignore-missing-imports
-	@echo POETRY: bandit
-	$(POETRY) run bandit -r ./src -c pyproject.toml
-	@echo POETRY: Done the lint check
+lint_fix: setup
+	@echo UV: Start lint fix
+	@echo UV: isort
+	uv run isort --profile=black ./src
+	@echo UV: black
+	uv run black ./src
+	@echo UV: flake8
+	uv run flake8 --ignore=W503,E501,E203 ./src
+	@echo UV: mypy
+	uv run mypy ./src --ignore-missing-imports
+	@echo UV: bandit
+	uv run bandit -r ./src -c pyproject.toml
+	@echo UV: Done the lint check
 
 .PHONY: format
-format: $(INSTALL_FLAG)
-	$(POETRY) run isort --profile=black --lines-after-imports=2 ./src --virtual-env=$(VENV)
-	$(POETRY) run black ./src
+format: setup
+	uv run isort --profile=black ./src
+	uv run black ./src
 
 .PHONY: clean
 clean:

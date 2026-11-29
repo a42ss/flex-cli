@@ -16,7 +16,6 @@ from prompt_toolkit.shortcuts.dialogs import _return_none
 from prompt_toolkit.styles import BaseStyle
 from prompt_toolkit.widgets import Button, Dialog, Label, RadioList, TextArea
 
-
 _T = TypeVar("_T")
 
 

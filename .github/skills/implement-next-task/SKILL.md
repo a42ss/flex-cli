@@ -13,8 +13,7 @@ asked for more (see "Continuing").
 
 1. `git status --short` must be empty. If it isn't, stop and ask the user what to do with the
    changes.
-2. If `venv/bin/poetry` doesn't exist, set up the environment:
-   `make install_all SYSTEM_PYTHON="$(uv python find 3.12)"`.
+2. Set up or synchronize the project environment with `make setup`.
 
 ## 2. Find the plan and switch to its branch
 

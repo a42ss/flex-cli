@@ -1,17 +1,18 @@
 import argparse
 import sys
 from argparse import Namespace
-from typing import Optional
+from typing import ClassVar, Optional
 
 
 class Input:
+    instance: ClassVar["Input"]
     configuration: dict
     original_argv: list[str]
     namespace: Namespace
     handler: str
     processed_arguments: list[str]
 
-    def __new__(cls, configuration: Optional[dict] = None):
+    def __new__(cls, configuration: Optional[dict] = None) -> "Input":
         if not hasattr(cls, "instance"):
             cls.instance = super(Input, cls).__new__(cls)
             cls.init(cls.instance, configuration)
@@ -60,7 +61,7 @@ class Input:
         parser.add_argument(
             "--version", action="store_true", help="Show FlexCli version"
         )
-        (namespace, processed_arguments) = parser.parse_known_args()
+        namespace, processed_arguments = parser.parse_known_args()
         instance.namespace = namespace
         instance.handler = namespace.handler
         instance.processed_arguments = processed_arguments

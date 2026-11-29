@@ -84,17 +84,15 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Environment and commands (verified)
 
-- The code needs **Python 3.10 or newer** (3.8 and 3.9 are declared but broken; see PLAN-0001).
+- The code needs **Python 3.11 or newer** (3.8–3.10 are unsupported; see ADR-0003).
   On macOS the system `python3` is 3.9, so pass a newer interpreter during setup.
-- Setup: `make install_all SYSTEM_PYTHON="$(uv python find 3.12)"` (any Python 3.10+ path works).
-  This creates `venv/` (Poetry 1.6.1 only) and a Poetry-managed virtualenv with all dependency
-  groups. Run project tools with `venv/bin/poetry run <command>`.
-- Tests: `make test`. Single file: `venv/bin/poetry run pytest src/tests/unit/test_lcli.py -q`.
+- Setup: `make setup` (requires uv and Python 3.11+).
+- Tests: `make test`. Single file: `uv run pytest src/tests/unit/test_lcli.py -q`.
 - Lint, types and security: `make lint` (isort, black, flake8, mypy, bandit on `src/`).
-- Auto-format: `make lint_fix` (`make format` is broken until PLAN-0001-T01).
+- Auto-format: `make format`; `make lint_fix` formats and then runs the full lint gate.
 - Specs: `make specs-check`, `make specs-list`, `make specs-next [PLAN=PLAN-NNNN]`,
   `make specs-show ID=<id>`, `make specs-task ID=<TASK-ID> STATUS=<status> [REASON="..."]`.
-- Run the CLIs from source with `venv/bin/poetry run lcli ...` or `venv/bin/poetry run flex-cli ...`.
+- Run the CLIs from source with `uv run lcli ...` or `uv run flex-cli ...`.
   **Running `flex-cli` without `--help` or `-handler` starts an interactive bash session**, so
   don't run it in non-interactive agent shells.
 - The CLIs write to the home directory (`~/.config/.lcli/`, `~/.flex-cli/log/`). In tests and
@@ -105,15 +103,11 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 Don't fix these outside their planned tasks (full list:
 [docs/reviews/2026-11-28-baseline-review.md](docs/reviews/2026-11-28-baseline-review.md)):
 
-- `make lint` fails on black formatting of `src/flex_framework/shell/bash.py` (PLAN-0001-T01).
 - `lcli` crashes when the optional `ansible` extra isn't installed (PLAN-0001-T02).
-- The locked linters are old: flake8 5.0.4 can't parse Python 3.12 f-strings, so lint only
-  `src/` with them (PLAN-0002).
-- Test coverage is about 12%.
 
 ## Coding conventions
 
-- Format with black (88 columns) and isort (`--profile=black --lines-after-imports=2`).
+- Format with `make format` (Black at 88 columns and isort with `--profile=black` default spacing).
 - Type-hint new and changed functions and keep mypy clean.
 - Framework errors derive from `flex_framework.exceptions.FlexException` (with `error_code` and
   `exit_code`); `lcli` errors derive from `lcli.exceptions.LcliException`.

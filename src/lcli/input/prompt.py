@@ -43,10 +43,10 @@ class AskQuestions(object):
     def ask_radio(cls, question):
         choices = question["choices"]
         asked_choices = []
-        if type(choices) == list:
+        if type(choices) is list:
             for choice in choices:
                 asked_choices.append((choice, choice))
-        if type(choices) == dict:
+        if type(choices) is dict:
             for choice in choices:
                 asked_choices.append((choice, choices[choice]))
 

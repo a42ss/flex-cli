@@ -51,7 +51,7 @@ class Config(dict):
         """
         if path is None:
             path = []
-        if type(path) == str:
+        if type(path) is str:
             path = path.split("/")
         return path
 

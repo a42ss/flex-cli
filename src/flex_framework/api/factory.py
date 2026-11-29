@@ -5,7 +5,6 @@ from pinject.object_graph import ObjectGraph
 from ..exceptions import FactoryException, ObjectManagerException
 from ..object_manager import Factory as ObjectManagerFactory
 
-
 T = TypeVar("T")
 
 

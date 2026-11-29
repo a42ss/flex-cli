@@ -8,7 +8,6 @@ import pytest
 
 import flex_cli
 
-
 SRC = Path(__file__).resolve().parents[2]
 
 

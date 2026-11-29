@@ -54,7 +54,7 @@ class Config(object):
         """
         if path is None:
             path = []
-        if type(path) == str:
+        if type(path) is str:
             path = path.split("/")
         return path
 
@@ -536,7 +536,7 @@ class CommandCollection(Config):
         if available_groups is None:
             available_groups = []
         result = {}
-        if type(commands_list) == CommandCollection:
+        if type(commands_list) is CommandCollection:
             for key in commands_list:
                 if key in ignored_commands:
                     continue

@@ -10,7 +10,6 @@ from flex_cli.handler.shell_proxy import ShellProxy
 from flex_cli.handler.standalone_executable import StandaloneExecutable
 from flex_framework.api.handler import HandlerInterface, get_handler
 
-
 params = {
     "dirs": {"system_config": "/etc/flex-cli"},
     "configuration": {

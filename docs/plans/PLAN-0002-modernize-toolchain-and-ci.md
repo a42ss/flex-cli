@@ -10,7 +10,7 @@ depends_on: [PLAN-0001]
 approval:
   by: georgebabarus
   date: 2026-11-29
-  digest: "sha256:031a31b56f51974a522dd05b093c5fe5e9bd0e92fe505aec6fa8b7069cd00cfc"
+  digest: "sha256:189e65735c42fce92487eb7288e2ac150ec8597a65c420a30c812bd890c85752"
 ---
 
 # PLAN-0002: Modernize the toolchain and CI/CD
@@ -20,6 +20,8 @@ approval:
 PLAN-0001 must finish before implementation starts. It makes the build and gates reliable, but
 does not replace the toolchain criticized by the
 [baseline review](../reviews/2026-11-28-baseline-review.md) (R-10, R-21, R-22, R-23):
+
+At the start of this phase:
 
 - The [Makefile](../../Makefile) installs Poetry in `venv/`, creates a second environment and
   exports six requirements files.
@@ -37,14 +39,20 @@ does not replace the toolchain criticized by the
 [ADR-0003](../architecture/decisions/ADR-0003-supported-python-versions.md) requires testing
 every supported CPython (3.11–3.15).
 
-On a clean uv environment, `make setup` succeeds and the 64-test suite passes with 63.93%
-coverage, but the current full check is not green: Black requests formatting in 15 files,
-Flake8 reports seven E721 findings, and mypy reports two errors for the `Input.instance`
-singleton attribute. The legacy [python-publish.yml](../../.github/workflows/python-publish.yml)
-also still installs and builds with Poetry. T14 captures the existing code-quality repairs as a
-separate prerequisite; T02 then replaces the Makefile interface and updates its direct
-documentation/workflow call sites. Neither task may disable checks globally or lower the
-coverage floor.
+After T01, [pyproject.toml](../../pyproject.toml) uses PEP 621 and [uv.lock](../../uv.lock)
+replaces the Poetry lock. However, the [Makefile](../../Makefile) still invokes Poetry for
+`test`, `lint` and formatting, and its installation prerequisites reference the deleted
+`poetry.lock`. The canonical gates therefore cannot run against the migrated metadata.
+The forced isort setting `--lines-after-imports=2` also conflicts with Black's spacing before
+module-level assignments; isort's default spacing with `--profile=black` agrees with Black.
+
+The source baseline still needs Black formatting in 15 files, seven Flake8 E721 repairs and
+typing for the singleton attribute in
+[Input](../../src/flex_framework/console/input.py). T14 restores the minimal uv-backed
+Makefile entry points needed to verify those repairs with the required gates. T02 completes
+the remaining Makefile migration and its documentation/workflow call sites, including the
+legacy [python-publish.yml](../../.github/workflows/python-publish.yml). Neither task may
+disable checks globally or lower the coverage floor.
 
 ## Goals
 
@@ -78,18 +86,37 @@ coverage floor.
 Migrate in this order:
 
 1. metadata and locking (T01);
-2. repair the existing quality-gate baseline (T14);
-3. the Makefile interface (T02), so the agent and developer commands change only once;
+2. restore the uv-backed setup and quality-gate entry points and repair their baseline (T14);
+3. complete the remaining Makefile interface and its call sites (T02);
 4. the quality tools and dependencies (T03–T05);
 5. CI and dependency automation (T06, T07);
 6. self-contained images and portable Docker archives (T10, T13);
 7. releases to both package registries (T08);
 8. hooks, optional Jenkins pipelines and documentation (T09, T12, T11).
 
-Python quality gates stay behind `make check`. Docker and Jenkins checks have separate targets,
-so ordinary development needs neither Docker nor a Jenkins controller, and image builds can run
-`make check` without recursively building images. `AGENTS.md` and the `implement-next-task` skill
-are updated in the same task that changes a command.
+`make test`, `make lint` and `make specs-check` remain mandatory during the transition; T14
+restores their usability rather than introducing a temporary gate exception. T02 adds
+`make check` over every Python gate. Docker and Jenkins checks have separate targets, so
+ordinary development needs neither Docker nor a Jenkins controller, and image builds can run
+`make check` without recursively building images. `AGENTS.md`, the `implement-next-task`
+skill and directly affected guidance are updated in the same task that changes a command.
+
+To start T14 while the old preflight still points at Poetry, bootstrap on the plan branch
+with `uv sync --all-groups --python 3.12` instead of the legacy `install_all` command. Use
+stable CPython 3.12 for the transitional quality-gate validation, not a local prerelease
+interpreter. T14 updates the preflight to `make setup` for subsequent tasks. This does not
+change the supported runtime range or the full compatibility matrix owned by T05 and T06.
+
+After a human re-approves this amendment, reset the two blocked tasks through specctl;
+approval alone does not change task statuses:
+
+```bash
+make specs-task ID=PLAN-0002-T14 STATUS=todo
+make specs-task ID=PLAN-0002-T02 STATUS=todo
+make specs-next PLAN=PLAN-0002
+```
+
+The next task must be T14. T02 remains dependency-gated until T14 is done; T01 and T05 stay done.
 
 ## Tasks
 
@@ -123,13 +150,31 @@ agent: implementer
 ### PLAN-0002-T14: Repair existing quality-gate failures
 
 ```yaml
-status: blocked
+status: done
 depends_on: [PLAN-0002-T01]
 agent: implementer
-blocked_reason: "The approved Black and isort checks conflict: isort with --lines-after-imports=2 requires blank lines Black removes in the same files, so they cannot both pass as specified. Align the formatter settings in the plan before resuming."
 ```
 
-- Bring the current Black formatting gate to green for the 15 files reported by
+- In `Makefile`, add `setup` (`uv sync --all-groups`) and migrate only the existing `test`,
+  `lint`, `format` and `lint_fix` targets to `uv run`.
+  - Make those four targets depend on `setup`, not the legacy environment, Poetry executable
+    or installation stamp. Do not recreate deleted Poetry files.
+  - Preserve the test coverage sources, HTML/XML/terminal reports, subprocess coverage
+    configuration and 63% coverage floor.
+  - Keep all five existing lint checks: isort, Black, Flake8, mypy and Bandit, with their
+    current scopes and options except the conflicting isort overrides below.
+  - Run isort before Black in both formatting targets; retain the post-format Flake8, mypy
+    and Bandit checks in `lint_fix`. Propagate every failing command's exit status.
+- Use `--profile=black` with isort's default import spacing in `lint`, `format` and `lint_fix`.
+  Remove `--lines-after-imports=2` and the legacy `--virtual-env=$(VENV)` override from those
+  invocations. Black keeps its existing 88-column setting.
+- Update bootstrap and gate/formatter guidance in `AGENTS.md`,
+  `.github/instructions/python.instructions.md`, `.github/skills/implement-next-task/SKILL.md`
+  and `docs/development/ai-workflow.md` to use the restored targets and uv tooling. Remove the
+  forced import-spacing rule; keep approval rules and all required completion gates intact.
+  The implementer preflight must use `make setup`, not a Poetry executable check or
+  `make install_all`. T02 owns the remaining Makefile targets and workflow migration.
+- Bring the Black and isort formatting gates to green for the 15 files reported by
   `uv run black --check src --diff`:
   `src/flex_cli/__init__.py`, `src/flex_cli/etc/config.py`, `src/flex_cli/etc/env.py`,
   `src/flex_framework/api/application.py`, `src/flex_framework/api/proxy.py`,
@@ -151,28 +196,52 @@ blocked_reason: "The approved Black and isort checks conflict: isort with --line
 
 **Acceptance criteria**
 
-- [ ] `uv run black --check src --diff`, `uv run isort --check-only --profile=black --lines-after-imports=2 src`,
+- [ ] In an isolated clone without `venv/` or the deleted Poetry files, with a temporary `HOME`,
+      `uv sync --all-groups --python 3.12 && make setup && make test && make lint && make specs-check`
+      exits 0. Lint output shows all five existing checks ran; pytest retains the 63% floor
+      and all three coverage reports.
+- [ ] `uv run black --check src --diff`, `uv run isort --check-only --profile=black src`,
       `uv run flake8 --ignore=W503,E501,E203 src` and
-      `uv run mypy src --ignore-missing-imports` all exit 0.
+      `uv run mypy src --ignore-missing-imports`, followed by
+      `uv run bandit -r src -c pyproject.toml`, all exit 0.
+- [ ] `make format && make lint_fix && make lint` exits 0 with the same compatible formatter
+      settings throughout.
+- [ ] `git grep -n -e '--lines-after-imports' -e '--virtual-env' -- Makefile AGENTS.md .github/instructions/python.instructions.md`
+      returns no matches (exit 1).
 - [ ] `uv run pytest --cov=src/flex_cli --cov=src/flex_framework --cov=src/lcli --cov-fail-under=63`
       passes, including the singleton regression test.
 
 ### PLAN-0002-T02: Rewrite the Makefile on top of uv
 
 ```yaml
-status: blocked
+status: todo
 depends_on: [PLAN-0002-T01, PLAN-0002-T14]
 agent: implementer
-blocked_reason: "Awaiting human review and approval of the amended plan; after approval, transition the task back to todo with make specs-task."
 ```
 
 - Provide the targets `help`, `setup` (`uv sync --all-groups`), `test`, `lint`, `format`,
   `typecheck`, `security`, `check` (every gate plus `specs-check`), `build`, `docs`, `clean` and
   the existing `specs-*` targets.
+- Reuse the uv-backed setup/gate entry points and compatible Black/isort settings from T14;
+  complete the remaining targets without reintroducing Poetry prerequisites or forced
+  import spacing.
 - Compute `VERSION` lazily, only for targets that use it.
 - Remove every reference to `venv/` and Poetry, and run `SPECCTL` with `uv run`.
-- Update the commands in `AGENTS.md`, `.github/skills/implement-next-task/SKILL.md` and
-  `docs/development/ai-workflow.md`.
+- Retire the legacy `install_all` and `lint_fix` targets after migrating their callers to
+  `make setup` and `make format`.
+- Retire the token-based `create_version`, `publish`, `upload` and `upload_test` targets and
+  their declarations/references in the Makefile; do not replace them with local uv publishing
+  commands. T02 owns this retirement. T08 owns the release-workflow redesign and remaining
+  token-configuration cleanup; the existing GitHub publishing workflow remains until then.
+- Complete the remaining command updates in `AGENTS.md`,
+  `.github/instructions/python.instructions.md`, `.github/skills/implement-next-task/SKILL.md`
+  and `docs/development/ai-workflow.md`, preserving T14's bootstrap and formatter corrections.
+  Update the affected bootstrap snippets in `README.md`, `docs/source/installing.rst` and
+  `docs/source/contributing.rst` as well; T11 owns their broader documentation update.
+- Update `.github/workflows/python-package.yml` to install uv, set `UV_PYTHON` to the existing
+  `matrix.python-version` value for the build job, and run `make setup` instead of
+  `make install_all`. Preserve the triggers, Python 3.11/3.12 matrix and `make lint`/`make test`
+  steps. T06 owns workflow consolidation and action pinning.
 - Replace Poetry setup/build commands in `.github/workflows/python-publish.yml` with uv
   equivalents. Keep its existing release trigger and publishing behavior; T08 owns the release
   workflow redesign.
@@ -182,10 +251,17 @@ blocked_reason: "Awaiting human review and approval of the amended plan; after a
 - [ ] From a clean clone, `make setup && make check` passes, including the existing Black,
       isort, Flake8, mypy and Bandit gates, spec validation, and pytest at the 63% coverage floor.
 - [ ] `make help` lists every target, and prints no errors when no environment exists yet.
-- [ ] `git grep -nE "venv/bin|poetry" -- Makefile AGENTS.md .github docs/development` finds
-      nothing.
-- [ ] `uv build` and `uvx actionlint .github/workflows/python-publish.yml` pass. The workflow
-      retains its current release trigger and publishing step; its redesign remains in T08.
+- [ ] `git grep -niE "venv/bin|poetry|install_all|lint_fix" -- Makefile AGENTS.md .github docs/development`
+      returns no matches (exit 1).
+- [ ] `git grep -nE "install_all|lint_fix" -- README.md docs/source` returns no matches (exit 1).
+- [ ] `git grep -nE "^(create_version|publish|upload|upload_test):" -- Makefile` returns no
+      matches (exit 1).
+- [ ] `uv build` and
+      `uvx actionlint .github/workflows/python-package.yml .github/workflows/python-publish.yml`
+      pass. The build workflow retains its triggers and Python 3.11/3.12 matrix, with
+      `UV_PYTHON` selecting that matrix version for setup and the gates. The publishing
+      workflow retains its current release trigger and publishing step; its redesign
+      remains in T08.
 
 ### PLAN-0002-T03: Replace black, isort and flake8 with ruff
 
@@ -315,8 +391,9 @@ agent: implementer
     distributions, both Docker archives and their SHA-256 checksums.
 - Restrict `id-token: write` to publishing jobs and `contents: write` to the GitHub release job.
   Pin all actions to commit SHAs.
-- Remove the token-based `create_version`, `publish`, `upload` and `upload_test` targets and the
-  PyPI variables in `.env.sample`.
+- Remove the remaining token-based PyPI configuration, including the PyPI variables in
+  `.env.sample`, when replacing the publishing workflow. T02 has already retired the local
+  publishing targets; do not reintroduce them or add fallback API-token publishing.
 - Document the human setup prerequisite: configure Trusted Publishers for `a42ss/flex-cli`,
   workflow `release.yml`, on both registries with their respective `pypi` and `testpypi`
   environments. Do not configure accounts or store fallback API tokens in this task.
@@ -449,7 +526,16 @@ agent: implementer
 
 ```yaml
 status: todo
-depends_on: [PLAN-0002-T02, PLAN-0002-T06, PLAN-0002-T08, PLAN-0002-T09, PLAN-0002-T10, PLAN-0002-T12, PLAN-0002-T13]
+depends_on:
+  [
+    PLAN-0002-T02,
+    PLAN-0002-T06,
+    PLAN-0002-T08,
+    PLAN-0002-T09,
+    PLAN-0002-T10,
+    PLAN-0002-T12,
+    PLAN-0002-T13,
+  ]
 agent: implementer
 ```
 
@@ -480,6 +566,12 @@ agent: implementer
 ## Risks
 
 - **Formatter churn hides real changes.** Keep the formatting commit separate and mechanical.
+- **Formatter overrides recreate an impossible gate.** Use isort's Black profile with default
+  import spacing consistently in the Makefile and agent guidance; verify formatting followed
+  by the full lint gate.
+- **A partial rollback mismatches tooling and metadata.** Restore a matching Makefile and
+  metadata/lock state together, rather than reviving Poetry gates against PEP 621 or skipping
+  failed checks.
 - **New lint rules flag many lines.** Phase rule sets in; ignore inline with a reason rather than
   globally.
 - **Trusted publishing misconfiguration blocks releases.** Rehearse on TestPyPI first.

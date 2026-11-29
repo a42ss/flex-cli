@@ -33,11 +33,11 @@ flowchart LR
 
 ## Quick start
 
-1. **Set up the environment** once per machine. The code needs Python 3.10 or newer; the macOS
+1. **Set up the environment** once per machine. The code needs Python 3.11 or newer; the macOS
    system Python is 3.9.
 
    ```bash
-   make install_all SYSTEM_PYTHON="$(uv python find 3.12)"
+   make setup
    make specs-check
    ```
 
@@ -215,8 +215,8 @@ listed approver.
 | `content changed after approval` | Revert the unintended edit, or amend and re-approve the spec |
 | `No ready task` | Read the reasons it prints: no approved plans, a blocked task, a prerequisite plan not done, a deprecated or superseded ADR, or validation errors |
 | `unknown agent '<name>'` | Create `.github/agents/<name>.agent.md`, or fix the task's `agent:` |
-| `make: .../venv/bin/poetry: Command not found` printed by every make target | Harmless until you run `make install_all`; PLAN-0002 removes it |
-| `ModuleNotFoundError: yaml` from specctl | Run `make install_all`, or install `uv` (the Makefile falls back to `uv run --with pyyaml`) |
+| A legacy Make target requires Poetry | The `setup`, `test`, `lint`, `format` and `lint_fix` targets use uv; remaining Makefile targets are migrated in PLAN-0002-T02 |
+| `ModuleNotFoundError: yaml` from specctl | Install uv, or install PyYAML for the system Python fallback |
 
 ## Extending the workflow
 
