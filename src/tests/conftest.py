@@ -1,13 +1,22 @@
+import logging
 import os
 import sys
+import warnings
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from flex_framework.api.factory import Factory as ApiFactory
 from flex_framework.console.input import Input
 from flex_framework.object_manager import Factory as ObjectManagerFactory
+
+if TYPE_CHECKING:
+    from lcli.app import App
+
+SNAPSHOTS_DIR = Path(__file__).parent / "fixtures" / "snapshots"
+PINJECT_SCAN_WARNINGS = r"(typing\.(io|re)|'_UnionGenericAlias') is deprecated"
 
 # XDG base directories, relative to tmp_path. The *_HOME ones live in the isolated home.
 XDG_DIRECTORIES = {
@@ -67,3 +76,78 @@ def reset_singletons(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
     if "instance" in vars(Input):
         del Input.instance
+
+
+@pytest.fixture
+def snapshot() -> Callable[[str, str], None]:
+    """Return ``check(actual, name)``, comparing text with a golden file.
+
+    Golden files live under src/tests/fixtures/snapshots/<name>. With
+    ``UPDATE_SNAPSHOTS=1`` in the environment, check() writes them instead.
+    """
+    update = os.environ.get("UPDATE_SNAPSHOTS") == "1"
+
+    def check(actual: str, name: str) -> None:
+        golden_file = SNAPSHOTS_DIR / name
+        if update:
+            golden_file.parent.mkdir(parents=True, exist_ok=True)
+            if not golden_file.is_file() or golden_file.read_text("utf-8") != actual:
+                golden_file.write_text(actual, encoding="utf-8")
+            return
+        if not golden_file.is_file():
+            pytest.fail(
+                f"Snapshot {name} doesn't exist. Review the output and create it with "
+                "UPDATE_SNAPSHOTS=1 make test."
+            )
+        assert actual == golden_file.read_text("utf-8"), (
+            f"Output differs from snapshot {name}. If the change is intended, "
+            "regenerate it with UPDATE_SNAPSHOTS=1 make test and review the diff."
+        )
+
+    return check
+
+
+@pytest.fixture
+def lcli_app(
+    isolated_home: Path,
+    argv: Callable[..., list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[Callable[..., "App"]]:
+    """Return ``create(*arguments, commands=None)``, building an in-process lcli App.
+
+    create() writes ``commands`` (YAML text) to .lcli/commands.yml in the isolated
+    cwd, sets sys.argv to ``["lcli", *arguments]`` and returns the App. The App's
+    global side effects (class-level flags, cached builders, sys.path entries and
+    log handlers) are undone after the test.
+    """
+    import lcli
+    from lcli.app import App
+    from lcli.command.builders import CommandBuilderFactory
+
+    monkeypatch.setattr(App, "_flags", {})
+    monkeypatch.setattr(CommandBuilderFactory, "_builders_instances_cache", {})
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    logger = logging.getLogger("APP")
+    original_handlers = list(logger.handlers)
+
+    def create(*arguments: str, commands: str | None = None) -> App:
+        if commands is not None:
+            config_dir = Path.cwd() / ".lcli"
+            config_dir.mkdir(exist_ok=True)
+            (config_dir / "commands.yml").write_text(commands, encoding="utf-8")
+        argv("lcli", *arguments)
+        with warnings.catch_warnings():
+            # App.init_object_manager() lets pinject scan every imported module, which
+            # touches deprecated typing internals on some Python versions.
+            warnings.filterwarnings("ignore", PINJECT_SCAN_WARNINGS, DeprecationWarning)
+            return App(
+                app_path=os.path.dirname(lcli.__file__),
+                cwd=os.getcwd(),
+                executable_name="lcli",
+                init_params={},
+            )
+
+    yield create
+    for handler in [h for h in logger.handlers if h not in original_handlers]:
+        logger.removeHandler(handler)
+        handler.close()

@@ -1,0 +1,26 @@
+NAME
+    lcli
+
+SYNOPSIS
+    lcli GROUP | COMMAND
+
+GROUPS
+    GROUP is one of the following:
+
+     gitw
+       Git vcs management - wrapped commands
+
+     helper
+       Application helper
+
+COMMANDS
+    COMMAND is one of the following:
+
+     --version
+       Display application version
+
+     -i
+       Run application in interactive mode for best productivity
+
+     -v
+       Enable logging

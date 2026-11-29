@@ -1,0 +1,46 @@
+{
+  "commands": {
+    "--version": {
+      "doc": "Display application version",
+      "target": "lcli.tools.helper.version",
+      "type": "function"
+    },
+    "-i": {
+      "doc": "Run application in interactive mode for best productivity",
+      "target": "lcli.app_mode.interactive.run",
+      "type": "function"
+    },
+    "-v": {
+      "doc": "Enable logging",
+      "target": "lcli.tools.helper.verbose",
+      "type": "function"
+    },
+    "helper": {
+      "doc": "Application helper",
+      "members": {
+        "cache_clear": {
+          "doc": null,
+          "target": "lcli.tools.helper.Helper.cache_clear",
+          "type": "function"
+        },
+        "commands": {
+          "doc": "List all command groups",
+          "target": "lcli.tools.helper.Helper.commands",
+          "type": "function"
+        },
+        "groups": {
+          "doc": "List all command groups",
+          "target": "lcli.tools.helper.Helper.groups",
+          "type": "function"
+        },
+        "h": {
+          "doc": "return the list of callable methods for autocomplete purpose",
+          "target": "lcli.tools.base.BaseTool.h",
+          "type": "function"
+        }
+      },
+      "type": "lcli.tools.helper.Helper"
+    }
+  },
+  "doc": null
+}

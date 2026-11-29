@@ -120,7 +120,7 @@ agent: implementer
 ### PLAN-0003-T04: Snapshot Fire-mode command trees and help output
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T03]
 agent: implementer
 ```

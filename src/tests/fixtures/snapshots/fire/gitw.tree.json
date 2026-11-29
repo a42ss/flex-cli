@@ -1,0 +1,154 @@
+{
+  "commands": {
+    "--version": {
+      "doc": "Display application version",
+      "target": "lcli.tools.helper.version",
+      "type": "function"
+    },
+    "-i": {
+      "doc": "Run application in interactive mode for best productivity",
+      "target": "lcli.app_mode.interactive.run",
+      "type": "function"
+    },
+    "-v": {
+      "doc": "Enable logging",
+      "target": "lcli.tools.helper.verbose",
+      "type": "function"
+    },
+    "gitw": {
+      "doc": "Git vcs management - wrapped commands",
+      "members": {
+        "add": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Git add changes (git add .)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "branch": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Switch branches and create branch (git checkout -b)",
+          "params": {
+            "branch": "input"
+          },
+          "type": "CommandRunner"
+        },
+        "cli_info": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Show cli info (echo \"$$(pwd)\" && git name-rev --name-only HEAD)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "commit": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Git commit added changes (git commit)",
+          "params": {
+            "author": "env",
+            "message": "input"
+          },
+          "type": "CommandRunner"
+        },
+        "diff": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "File changes (git diff)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "h": {
+          "doc": "return the list of callable methods for autocomplete purpose",
+          "target": "lcli.tools.base.BaseTool.h",
+          "type": "function"
+        },
+        "log": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Show commit history (git log)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "push": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Git push changes (git push)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "save": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Save current state (git commit -am \"${autocommit_message}\" && git push origin )",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "status": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Git status (git status)",
+          "params": {},
+          "type": "CommandRunner"
+        },
+        "switch": {
+          "defaults": [
+            "author",
+            "autocommit_message"
+          ],
+          "doc": "Switch branches (git checkout)",
+          "params": {
+            "branch": "autocomplete"
+          },
+          "type": "CommandRunner"
+        }
+      },
+      "type": "lcli.command.wrappers.BashCommandWrapper"
+    },
+    "helper": {
+      "doc": "Application helper",
+      "members": {
+        "cache_clear": {
+          "doc": null,
+          "target": "lcli.tools.helper.Helper.cache_clear",
+          "type": "function"
+        },
+        "commands": {
+          "doc": "List all command groups",
+          "target": "lcli.tools.helper.Helper.commands",
+          "type": "function"
+        },
+        "groups": {
+          "doc": "List all command groups",
+          "target": "lcli.tools.helper.Helper.groups",
+          "type": "function"
+        },
+        "h": {
+          "doc": "return the list of callable methods for autocomplete purpose",
+          "target": "lcli.tools.base.BaseTool.h",
+          "type": "function"
+        }
+      },
+      "type": "lcli.tools.helper.Helper"
+    }
+  },
+  "doc": null
+}
