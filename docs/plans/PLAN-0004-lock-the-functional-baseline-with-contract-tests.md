@@ -233,9 +233,10 @@ agent: implementer
 ### PLAN-0004-T04: Pin command rendering and the lcli command line
 
 ```yaml
-status: todo
+status: blocked
 depends_on: [PLAN-0004-T03]
 agent: implementer
+blocked_reason: "The F-15 test that a json command prints the parsed result can't be written, because the command schema only allows args.config.output list and rejects json when the configuration loads (exit 1, Configuration error), so a human must amend the task (pin the rejection or drop the json item) or correct F-15 in ADR-0009."
 ```
 
 - Add `src/tests/contract/cases/render/*.yaml`. A case has `features`, `config` (format-1
