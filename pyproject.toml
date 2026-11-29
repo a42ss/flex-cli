@@ -92,6 +92,12 @@ exclude_dirs = ["src/tests", "tools/specctl/tests"]
 pythonpath = [
   "src"
 ]
+addopts = "--strict-markers"
+markers = [
+  "unit: fast in-process tests of one module, with no subprocesses",
+  "integration: tests that run a CLI or several layers together, often in a subprocess",
+  "shell: tests that start a real, non-interactive shell such as bash",
+]
 
 [tool.ruff]
 target-version = "py311"

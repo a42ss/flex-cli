@@ -1,4 +1,4 @@
-COVERAGE_PERCENTAGE := 63
+COVERAGE_PERCENTAGE := 80
 VERSION = $(shell uv run python -c "from importlib.metadata import version; print(version('flex-cli'))")
 IMAGE ?= flex-cli:local
 JENKINS_TEST_IMAGE := gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
@@ -10,7 +10,7 @@ help:
 	@echo "Available targets:"
 	@echo "  help         list available targets"
 	@echo "  setup        sync all uv dependency groups"
-	@echo "  test         run pytest with coverage reports and the 63% floor"
+	@echo "  test         run pytest with coverage reports and the $(COVERAGE_PERCENTAGE)% floor"
 	@echo "  lint         run Ruff, mypy and Bandit"
 	@echo "  format       apply Ruff import sorting and formatting"
 	@echo "  typecheck    run mypy"

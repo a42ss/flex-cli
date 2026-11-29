@@ -1,12 +1,16 @@
 ---
 id: PLAN-0003
 title: Build a test safety net
-status: draft
+status: done
 owner: georgebabarus
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 adrs: []
 depends_on: [PLAN-0001]
+approval:
+  by: georgebabarus
+  date: 2026-11-29
+  digest: "sha256:8f47e1aba370ffa52f6054e9dcca8cc5a96da5322040721d136f53bf36b3b1ee"
 ---
 
 # PLAN-0003: Build a test safety net
@@ -52,7 +56,7 @@ task and report it.
 ### PLAN-0003-T01: Add shared test fixtures and markers
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```
@@ -76,7 +80,7 @@ agent: implementer
 ### PLAN-0003-T02: Characterize the configuration layer
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
@@ -94,7 +98,7 @@ agent: implementer
 ### PLAN-0003-T03: Characterize the lcli command DSL and samples
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
@@ -116,7 +120,7 @@ agent: implementer
 ### PLAN-0003-T04: Snapshot Fire-mode command trees and help output
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T03]
 agent: implementer
 ```
@@ -134,7 +138,7 @@ agent: implementer
 ### PLAN-0003-T05: Test interactive-mode navigation
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T03]
 agent: implementer
 ```
@@ -151,7 +155,7 @@ agent: implementer
 ### PLAN-0003-T06: Test handler routing and bootstrap error mapping
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
@@ -169,7 +173,7 @@ agent: implementer
 ### PLAN-0003-T07: Test the shell emulator's environment handling
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
@@ -190,7 +194,7 @@ agent: implementer
 ### PLAN-0003-T08: Raise the coverage floor and document testing
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T02, PLAN-0003-T04, PLAN-0003-T05, PLAN-0003-T06, PLAN-0003-T07]
 agent: implementer
 ```

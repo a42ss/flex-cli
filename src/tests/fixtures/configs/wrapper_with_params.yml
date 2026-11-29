@@ -1,0 +1,51 @@
+# A wrapper whose commands take parameters. Used by the Fire snapshot tests in
+# src/tests/integration/test_fire_snapshots.py.
+commands:
+  groups:
+    type: group
+    commands:
+      list_type: list
+      deploy:
+        type: wrapper
+        description: Deploy the demo application
+        args:
+          wrapper: base_wrapper
+          command: ./deploy
+        commands:
+          list_type: list
+          release:
+            type: cli
+            description: Release a version to an environment
+            args:
+              command: ./deploy release
+              params:
+                environment:
+                  type: config
+                  name: --environment
+                  required: true
+                  config_path: environment
+                  output_format: "$name=$value"
+                version:
+                  type: input
+                  name: --version
+                  message: "Version to release: "
+                  output_format: "$name $value"
+                channel:
+                  type: list
+                  name: --channel
+                  message: "Choose a channel: "
+                  output_format: "$name $value"
+                  choices:
+                    - name: stable
+                      value: stable
+                    - name: beta
+                      value: beta
+          rollback:
+            type: cli
+            description: Roll back the last release
+            args:
+              command: ./deploy rollback
+
+commands_defaults:
+  deploy:
+    environment: staging

@@ -89,8 +89,9 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
 - The code needs **Python 3.11 or newer** (see ADR-0003) and `uv`.
 - Setup: `make setup` synchronizes all locked dependency groups.
 - Python-only gates: `make check` runs `make test`, `make lint` and `make specs-check`.
-  Tests use pytest with a 63% coverage floor. For a single test file, run
-  `uv run pytest src/tests/unit/test_lcli.py -q`.
+  Tests use pytest with an 80% coverage floor. For a single test file, run
+  `uv run pytest src/tests/unit/test_lcli.py -q`. The [testing guide](docs/development/testing.md)
+  covers the test layout, shared fixtures, markers, snapshots and testing CLIs safely.
 - Lint, types and security: `make lint` runs Ruff, mypy and Bandit on `src/` and `tools/`.
 - Formatting: `make format`. Build Python distributions with `make build`.
 - Optional Docker checks require Docker Engine and Buildx: `make docker-build`,
@@ -127,8 +128,10 @@ to determine whether any historical finding remains open.
   accepted ADR says otherwise.
 - Pass argument lists to subprocesses. If a shell is unavoidable, quote every interpolated value
   with `shlex.quote`. Never use `os.system`. Propagate exit codes.
-- Write new tests in pytest style. Isolate `HOME`, cwd, environment and `sys.argv` with
-  `tmp_path` and `monkeypatch`. No network access.
+- Write new tests in pytest style, following the [testing guide](docs/development/testing.md).
+  Isolate `HOME`, cwd, environment and `sys.argv` with the shared fixtures in
+  `src/tests/conftest.py` (`isolated_home`, `argv`) or `tmp_path` and `monkeypatch`. No network
+  access. Every bug fix needs a regression test that fails without the fix.
 - Comment only where the code needs clarification.
 
 ## Definition of Done (every task)
