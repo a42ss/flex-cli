@@ -321,7 +321,7 @@ agent: implementer
 ### PLAN-0004-T06: Pin the flex-cli application
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T01]
 agent: implementer
 ```
