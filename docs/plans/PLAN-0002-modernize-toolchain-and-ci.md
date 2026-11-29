@@ -388,7 +388,7 @@ agent: implementer
 ### PLAN-0002-T08: Publish tagged releases to TestPyPI and PyPI with Trusted Publishing
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0002-T06, PLAN-0002-T13]
 agent: implementer
 ```

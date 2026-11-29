@@ -119,6 +119,8 @@ docker run --rm --network none \
 
 For versioned Docker-loadable archives for both supported Linux architectures, see the
 [container packaging guide](docs/development/containers.md).
+For release validation, Trusted Publisher setup, and artifact recovery, see the
+[release guide](docs/development/releasing.md).
 
 # Use cases
 

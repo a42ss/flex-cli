@@ -63,6 +63,7 @@ dev = [
     "toml",
     "twine",
     "types-PyYAML",
+    "packaging>=26.4",
 ]
 docs = [
     "m2r",

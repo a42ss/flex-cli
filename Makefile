@@ -4,7 +4,7 @@ IMAGE ?= flex-cli:local
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package
+.PHONY: help setup test lint format typecheck security check build docs clean docker-build docker-test docker-package release-check
 help:
 	@echo "Available targets:"
 	@echo "  help         list available targets"
@@ -20,6 +20,7 @@ help:
 	@echo "  docker-build build the local Docker image (flex-cli:local)"
 	@echo "  docker-test  run offline smoke tests for IMAGE=$(IMAGE)"
 	@echo "  docker-package build and verify portable images for both architectures"
+	@echo "  release-check validate a v-prefixed tag against the project version"
 	@echo "  clean        remove generated environments and build/test output"
 	@echo "  specs-check  validate plans and ADRs"
 	@echo "  specs-list   list plans and ADRs with status and progress"
@@ -81,6 +82,10 @@ docker-package: setup
 	shasum -a 256 dist/flex-cli-$(VERSION)-linux-*.tar > "$$manifest"; \
 	shasum -a 256 --check "$$manifest"
 
+release-check:
+	@[ -n "$$RELEASE_TAG" ] || { echo 'usage: make release-check TAG=<v-prefixed-version>'; exit 2; }
+	@uv run python -m tools.release
+
 clean:
 	rm -rf .venv .coverage .mypy_cache build dist .pytest_cache htmlcov coverage.xml docs/build
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
@@ -97,6 +102,7 @@ export SPECS_KIND := $(value KIND)
 export SPECS_TITLE := $(value TITLE)
 export SPECS_BY := $(value BY)
 export SPECS_PLAN := $(value PLAN)
+export RELEASE_TAG := $(value TAG)
 
 .PHONY: specs-check specs-list specs-next specs-show specs-task specs-new specs-approve
 specs-check:
