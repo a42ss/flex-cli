@@ -214,9 +214,10 @@ agent: implementer
 ### PLAN-0002-T02: Rewrite the Makefile on top of uv
 
 ```yaml
-status: todo
+status: blocked
 depends_on: [PLAN-0002-T01, PLAN-0002-T14]
 agent: implementer
+blocked_reason: "The required uvx actionlint command cannot resolve a PyPI package; the official actionlint binary then fails on existing checkout/setup-python v3 actions, whose pinning belongs to T06. Amend the validation/dependency or authorize the action updates first."
 ```
 
 - Provide the targets `help`, `setup` (`uv sync --all-groups`), `test`, `lint`, `format`,
