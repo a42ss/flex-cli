@@ -1,0 +1,29 @@
+# The package defaults alone (src/lcli/config/commands.yml): the built-in helper
+# commands (F-18), a Python object of type lcli (F-16). Neutral trees leave out -i, -v
+# and --version, whose names start with "-", and the h() method of tools (D-04).
+features: [F-16, F-18]
+user: {}
+project: {}
+expect:
+  tree:
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    helper: helper
+    helper cache_clear: helper cache_clear
+    helper commands: helper commands
+    helper groups: helper groups

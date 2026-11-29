@@ -1,0 +1,133 @@
+# A group named groups is merged into its parent (F-09), at the top level and inside
+# another group, next to nested groups of other names, which stay groups. The tree
+# has commands of type group, wrapper, cli and bash-script (F-08).
+features: [F-08, F-09]
+user: {}
+project:
+  commands.yml: |
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deploy:
+            type: wrapper
+            description: Deploy the application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              release:
+                type: cli
+                description: Release a version
+                args:
+                  command: ./deploy release
+              backup:
+                type: bash-script
+                description: Back up the database
+                args:
+                  command: backup
+                  script: ./backup.sh
+      tools:
+        type: group
+        description: Developer tools
+        commands:
+          list_type: list
+          groups:
+            type: group
+            description: Merged into tools
+            commands:
+              list_type: list
+              lint:
+                type: wrapper
+                description: Lint the code
+                args:
+                  wrapper: base_wrapper
+                  command: ./lint
+                commands:
+                  list_type: list
+                  all:
+                    type: cli
+                    description: Lint every file
+                    args:
+                      command: ./lint --all
+          docker:
+            type: group
+            description: Docker helpers
+            commands:
+              list_type: list
+              compose:
+                type: wrapper
+                description: Run docker compose
+                args:
+                  wrapper: base_wrapper
+                  command: docker-compose
+                commands:
+                  list_type: list
+                  up:
+                    type: cli
+                    description: Start the stack
+                    args:
+                      command: docker-compose up -d
+expect:
+  tree:
+    - path: deploy
+      description: Deploy the application
+      runnable: false
+      params: []
+    - path: deploy backup
+      description: Back up the database (backup)
+      runnable: true
+      params: []
+    - path: deploy release
+      description: Release a version (./deploy release)
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: tools
+      description: Developer tools
+      runnable: false
+      params: []
+    - path: tools docker
+      description: Docker helpers
+      runnable: false
+      params: []
+    - path: tools docker compose
+      description: Run docker compose
+      runnable: false
+      params: []
+    - path: tools docker compose up
+      description: Start the stack (docker-compose up -d)
+      runnable: true
+      params: []
+    - path: tools lint
+      description: Lint the code
+      runnable: false
+      params: []
+    - path: tools lint all
+      description: Lint every file (./lint --all)
+      runnable: true
+      params: []
+  resolve:
+    deploy backup: deploy backup
+    tools lint all: tools lint all
+    tools docker compose up: tools docker compose up
+    groups: null
+    groups deploy: null
+    tools groups lint: null

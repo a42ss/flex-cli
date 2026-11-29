@@ -1,0 +1,66 @@
+# Neutral trees leave out the top-level commands named like the management commands
+# that ADR-0010 (rule 8) reserves, here config, with their subcommands (C-10). Below
+# the top level, such names are ordinary: deploy version is listed.
+features: [F-08]
+user: {}
+project:
+  commands.yml: |
+    commands:
+      config:
+        type: wrapper
+        description: Edit the configuration
+        args:
+          wrapper: base_wrapper
+          command: ./configure
+        commands:
+          list_type: list
+          show:
+            type: cli
+            description: Show the configuration
+            args:
+              command: ./configure show
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deploy:
+            type: wrapper
+            description: Deploy the application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              version:
+                type: cli
+                description: Show the deployed version
+                args:
+                  command: ./deploy version
+expect:
+  tree:
+    - path: deploy
+      description: Deploy the application
+      runnable: false
+      params: []
+    - path: deploy version
+      description: Show the deployed version (./deploy version)
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    deploy version: deploy version

@@ -1,0 +1,95 @@
+# The Git tool lcli.tools.git.Git (F-19), a Python object of type lcli (F-16),
+# configured in the user layer like src/lcli/config/samples/commands/git.yml. Its
+# public methods become commands, with their parameters; the descriptions are the
+# docstrings of today's code. Neutral trees leave out the h() method (D-04).
+features: [F-16, F-19]
+user:
+  commands.yml: |
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          git:
+            type: lcli
+            args:
+              command: lcli.tools.git.Git
+project: {}
+expect:
+  tree:
+    - path: git
+      description: Git vcs interaction
+      runnable: false
+      params: []
+    - path: git add
+      description: Add all changes to commit
+      runnable: true
+      params: []
+    - path: git amend
+      description: Amend current changes
+      runnable: true
+      params: []
+    - path: git branch
+      description: Push changes to remote repo
+      runnable: true
+      params: []
+    - path: git cli_info
+      description: Provide cli headline information
+      runnable: true
+      params: []
+    - path: git commit
+      description: Commit changes with message or ask for it
+      runnable: true
+      params: [message]
+    - path: git cp
+      description: Auto commit and push all changes
+      runnable: true
+      params: [message]
+    - path: git diff
+      description: Show changes
+      runnable: true
+      params: []
+    - path: git fetch
+      description: Fetch changes from repo
+      runnable: true
+      params: []
+    - path: git pull
+      description: Fetch changes from repo
+      runnable: true
+      params: []
+    - path: git push
+      description: Push changes to remote repo
+      runnable: true
+      params: [force, remote]
+    - path: git pwd
+      description: null
+      runnable: true
+      params: []
+    - path: git save
+      description: Auto commit and push all changes
+      runnable: true
+      params: [message]
+    - path: git status
+      description: Show changed files
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    git: git
+    git status: git status
+    git push: git push

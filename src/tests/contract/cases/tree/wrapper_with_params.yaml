@@ -1,0 +1,91 @@
+# A wrapper whose commands take parameters (F-11): their descriptions get the command
+# appended, and their params are the configured parameters. commands.yml is a verbatim
+# copy of src/tests/fixtures/configs/wrapper_with_params.yml.
+features: [F-11]
+user: {}
+project:
+  commands.yml: |
+    # A wrapper whose commands take parameters. Used by the Fire snapshot tests in
+    # src/tests/integration/test_fire_snapshots.py.
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deploy:
+            type: wrapper
+            description: Deploy the demo application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              release:
+                type: cli
+                description: Release a version to an environment
+                args:
+                  command: ./deploy release
+                  params:
+                    environment:
+                      type: config
+                      name: --environment
+                      required: true
+                      config_path: environment
+                      output_format: "$name=$value"
+                    version:
+                      type: input
+                      name: --version
+                      message: "Version to release: "
+                      output_format: "$name $value"
+                    channel:
+                      type: list
+                      name: --channel
+                      message: "Choose a channel: "
+                      output_format: "$name $value"
+                      choices:
+                        - name: stable
+                          value: stable
+                        - name: beta
+                          value: beta
+              rollback:
+                type: cli
+                description: Roll back the last release
+                args:
+                  command: ./deploy rollback
+
+    commands_defaults:
+      deploy:
+        environment: staging
+expect:
+  tree:
+    - path: deploy
+      description: Deploy the demo application
+      runnable: false
+      params: []
+    - path: deploy release
+      description: Release a version to an environment (./deploy release)
+      runnable: true
+      params: [environment, version, channel]
+    - path: deploy rollback
+      description: Roll back the last release (./deploy rollback)
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    deploy release: deploy release
+    deploy rollback: deploy rollback

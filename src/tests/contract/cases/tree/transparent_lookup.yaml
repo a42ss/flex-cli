@@ -1,0 +1,65 @@
+# Groups are transparent when a path is resolved (F-09): the first word may name a
+# command nested in a group, here lint in tools, a group inside the group named groups.
+features: [F-09]
+user: {}
+project:
+  commands.yml: |
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          tools:
+            type: group
+            description: Developer tools
+            commands:
+              list_type: list
+              lint:
+                type: wrapper
+                description: Lint the code
+                args:
+                  wrapper: base_wrapper
+                  command: ./lint
+                commands:
+                  list_type: list
+                  all:
+                    type: cli
+                    description: Lint every file
+                    args:
+                      command: ./lint --all
+expect:
+  tree:
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: tools
+      description: Developer tools
+      runnable: false
+      params: []
+    - path: tools lint
+      description: Lint the code
+      runnable: false
+      params: []
+    - path: tools lint all
+      description: Lint every file (./lint --all)
+      runnable: true
+      params: []
+  resolve:
+    lint: tools lint
+    lint all: tools lint all
+    tools lint all: tools lint all
+    lint missing: null
+    missing: null

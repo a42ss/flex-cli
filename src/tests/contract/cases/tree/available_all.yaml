@@ -1,0 +1,137 @@
+# With the value all, available_groups and available_commands allow every command
+# (F-10): the configuration of available_restricted.yaml, with all in both lists.
+features: [F-10]
+user: {}
+project:
+  commands.yml: |
+    available_groups: [all]
+    available_commands: [all]
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deploy:
+            type: wrapper
+            description: Deploy the application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              release:
+                type: cli
+                description: Release a version
+                args:
+                  command: ./deploy release
+          backup:
+            type: wrapper
+            description: Back up the data
+            args:
+              wrapper: base_wrapper
+              command: ./backup
+            commands:
+              list_type: list
+              run:
+                type: cli
+                description: Run a backup
+                args:
+                  command: ./backup run
+          tools:
+            type: group
+            description: Developer tools
+            commands:
+              list_type: list
+              lint:
+                type: wrapper
+                description: Lint the code
+                args:
+                  wrapper: base_wrapper
+                  command: ./lint
+                commands:
+                  list_type: list
+                  all:
+                    type: cli
+                    description: Lint every file
+                    args:
+                      command: ./lint --all
+      ops:
+        type: group
+        description: Operations
+        commands:
+          list_type: list
+          monitor:
+            type: wrapper
+            description: Monitor the services
+            args:
+              wrapper: base_wrapper
+              command: ./monitor
+            commands:
+              list_type: list
+              logs:
+                type: cli
+                description: Show the logs
+                args:
+                  command: ./monitor logs
+expect:
+  tree:
+    - path: backup
+      description: Back up the data
+      runnable: false
+      params: []
+    - path: backup run
+      description: Run a backup (./backup run)
+      runnable: true
+      params: []
+    - path: deploy
+      description: Deploy the application
+      runnable: false
+      params: []
+    - path: deploy release
+      description: Release a version (./deploy release)
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: ops
+      description: Operations
+      runnable: false
+      params: []
+    - path: ops monitor
+      description: Monitor the services
+      runnable: false
+      params: []
+    - path: ops monitor logs
+      description: Show the logs (./monitor logs)
+      runnable: true
+      params: []
+    - path: tools
+      description: Developer tools
+      runnable: false
+      params: []
+    - path: tools lint
+      description: Lint the code
+      runnable: false
+      params: []
+    - path: tools lint all
+      description: Lint every file (./lint --all)
+      runnable: true
+      params: []
+  resolve:
+    backup run: backup run
+    helper groups: helper groups
+    ops monitor logs: ops monitor logs

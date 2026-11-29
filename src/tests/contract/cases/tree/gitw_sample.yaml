@@ -1,0 +1,180 @@
+# The gitw sample: a wrapper (F-11) in the group named groups, which is merged into
+# the top level (F-09). commands/gitw.yml is a verbatim copy of
+# src/lcli/config/samples/commands/gitw.yml, which D-05 moves out of the package.
+features: [F-09, F-11]
+user: {}
+project:
+  commands/gitw.yml: |
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          gitw:
+            type: wrapper
+            description: "Git vcs management - wrapped commands"
+            args:
+              wrapper: base_wrapper
+              command: git
+              params:
+                author:
+                  name: ""
+                  type: config
+                  required: true
+                  config_path: author
+                  output_format: "--$name=\"$value\""
+            commands:
+              list_type: list
+              save:
+                type: cli
+                description: Save current state
+                args:
+                  command: 'git commit -am "${autocommit_message}" && git push origin '
+              diff:
+                type: cli
+                description: File changes
+                args:
+                  command: git diff
+              status:
+                type: cli
+                description: Git status
+                args:
+                  command: git status
+              add:
+                type: cli
+                description: Git add changes
+                args:
+                  command: git add .
+              commit:
+                type: cli
+                description: Git commit added changes
+                args:
+                  command: git commit
+                  params:
+                    author:
+                      type: env
+                    message:
+                      message: 'Enter a commit message: '
+                      type: input
+                      name: -m
+                      output_format: "$name=\"$value\""
+              switch:
+                type: cli
+                description: Switch branches
+                args:
+                  command: git checkout
+                  params:
+                    branch:
+                      type: autocomplete
+                      name: ""
+                      message: "Choose branch: "
+                      choices_cmd:
+                        cmd: git branch -a
+                        filter:
+                          strip: "* "
+                      output_format: $name $value
+                      choices:
+                        - name: master
+                          value: master
+                        - name: develop
+                          value: develop
+              branch:
+                type: cli
+                description: Switch branches and create branch
+                args:
+                  command: git checkout -b
+                  params:
+                    branch:
+                      message: 'Enter the new branch name: '
+                      type: input
+                      name: ""
+                      output_format: "$value"
+              push:
+                type: cli
+                description: Git push changes
+                args:
+                  command: git push
+              log:
+                type: cli
+                description: Show commit history
+                args:
+                  command: git log
+              cli_info:
+                type: cli
+                description: Show cli info
+                args:
+                  command: 'echo "$$(pwd)" && git name-rev --name-only HEAD'
+                  config:
+                    output: list
+                    verbose: False
+
+    commands_defaults:
+      gitw:
+        autocommit_message: Autocommit from config $(date)
+        author: George Babarus<george.babarus@gmail.com>
+expect:
+  tree:
+    - path: gitw
+      description: Git vcs management - wrapped commands
+      runnable: false
+      params: []
+    - path: gitw add
+      description: Git add changes (git add .)
+      runnable: true
+      params: []
+    - path: gitw branch
+      description: Switch branches and create branch (git checkout -b)
+      runnable: true
+      params: [branch]
+    - path: gitw cli_info
+      description: Show cli info (echo "$$(pwd)" && git name-rev --name-only HEAD)
+      runnable: true
+      params: []
+    - path: gitw commit
+      description: Git commit added changes (git commit)
+      runnable: true
+      # Changes with D-06: parameters of type env are ignored.
+      params: [author, message]
+    - path: gitw diff
+      description: File changes (git diff)
+      runnable: true
+      params: []
+    - path: gitw log
+      description: Show commit history (git log)
+      runnable: true
+      params: []
+    - path: gitw push
+      description: Git push changes (git push)
+      runnable: true
+      params: []
+    - path: gitw save
+      description: 'Save current state (git commit -am "${autocommit_message}" && git push origin )'
+      runnable: true
+      params: []
+    - path: gitw status
+      description: Git status (git status)
+      runnable: true
+      params: []
+    - path: gitw switch
+      description: Switch branches (git checkout)
+      runnable: true
+      params: [branch]
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    gitw: gitw
+    gitw status: gitw status

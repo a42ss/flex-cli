@@ -1,0 +1,98 @@
+# cli_code renames a command (F-08), a group or a wrapper's command: the new name
+# replaces the configuration key, which no longer names the command.
+features: [F-08]
+user: {}
+project:
+  commands.yml: |
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deployment:
+            type: wrapper
+            cli_code: deploy
+            description: Deploy the application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              release_now:
+                type: cli
+                cli_code: release
+                description: Release a version
+                args:
+                  command: ./deploy release
+              rollback:
+                type: cli
+                description: Roll back the last release
+                args:
+                  command: ./deploy rollback
+      utilities:
+        type: group
+        cli_code: utils
+        description: Utilities
+        commands:
+          list_type: list
+          lint:
+            type: wrapper
+            description: Lint the code
+            args:
+              wrapper: base_wrapper
+              command: ./lint
+            commands:
+              list_type: list
+              all:
+                type: cli
+                description: Lint every file
+                args:
+                  command: ./lint --all
+expect:
+  tree:
+    - path: deploy
+      description: Deploy the application
+      runnable: false
+      params: []
+    - path: deploy release
+      description: Release a version (./deploy release)
+      runnable: true
+      params: []
+    - path: deploy rollback
+      description: Roll back the last release (./deploy rollback)
+      runnable: true
+      params: []
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: utils
+      description: Utilities
+      runnable: false
+      params: []
+    - path: utils lint
+      description: Lint the code
+      runnable: false
+      params: []
+    - path: utils lint all
+      description: Lint every file (./lint --all)
+      runnable: true
+      params: []
+  resolve:
+    deploy release: deploy release
+    utils lint all: utils lint all
+    deployment: null
+    deploy release_now: null
+    utilities: null

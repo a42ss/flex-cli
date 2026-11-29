@@ -199,7 +199,7 @@ Black-box tests in `src/tests/contract/test_configuration.py`:
 ### PLAN-0004-T03: Describe the command tree with golden cases
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0004-T01]
 agent: implementer
 ```

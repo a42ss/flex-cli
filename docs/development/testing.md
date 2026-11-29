@@ -273,6 +273,14 @@ expect_after:
     command: echo 'hello world'
 ```
 
+Tree cases (`cases/tree/`, run by `test_trees.py`) give `user` and `project`, relative paths
+mapped to file text that is written below `home/.config/.lcli/` and `work/.lcli/`, and expect the
+neutral `tree`. In an entry, `runnable` tells whether the command runs something rather than only
+listing subcommands, and `params` lists the configured parameters of a command, or the parameters
+of a Python callable. The optional `resolve` maps command paths, as typed after `lcli`, to the
+tree path of the command that they reach, or `null`. In `adapters/legacy.py`, `build_app()` builds
+lcli's `App` in-process from such files and restores the global state that lcli changes.
+
 ### Pseudo-terminal sessions
 
 The `pty_session` fixture starts a program on a pseudo-terminal, for interactive mode. The program

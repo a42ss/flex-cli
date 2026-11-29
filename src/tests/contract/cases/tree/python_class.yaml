@@ -1,0 +1,92 @@
+# A function command whose target is a class (F-16): its public methods and its nested
+# class become commands, with their parameters (without self). Attributes that aren't
+# callable, private methods and the h() method (D-04) aren't commands of neutral trees.
+# The module lives in the user layer, whose Python code ADR-0010 trusts implicitly.
+features: [F-16]
+user:
+  contract_calculator.py: |
+    """Calculator commands for the contract tests."""
+
+
+    class Calculator:
+        """Add and multiply numbers."""
+
+        unit = "number"
+
+        def add(self, first, second=0):
+            """Add two numbers."""
+            return first + second
+
+        def multiply(self, first, second):
+            """Multiply two numbers."""
+            return first * second
+
+        @staticmethod
+        def negate(number):
+            """Negate a number."""
+            return -number
+
+        def h(self):
+            return ["add", "multiply", "negate", "Statistics"]
+
+        def _round(self, number):
+            return round(number, 2)
+
+        class Statistics:
+            """Statistics of numbers."""
+
+            def mean(self, *numbers):
+                """Return the mean of the numbers."""
+                return sum(numbers) / len(numbers)
+  commands.yml: |
+    commands:
+      calc:
+        type: function
+        args:
+          command: contract_calculator.Calculator
+project: {}
+expect:
+  tree:
+    - path: calc
+      description: Add and multiply numbers.
+      runnable: false
+      params: []
+    - path: calc Statistics
+      description: Statistics of numbers.
+      runnable: false
+      params: []
+    - path: calc Statistics mean
+      description: Return the mean of the numbers.
+      runnable: true
+      params: [numbers]
+    - path: calc add
+      description: Add two numbers.
+      runnable: true
+      params: [first, second]
+    - path: calc multiply
+      description: Multiply two numbers.
+      runnable: true
+      params: [first, second]
+    - path: calc negate
+      description: Negate a number.
+      runnable: true
+      params: [number]
+    - path: helper
+      description: Application helper
+      runnable: false
+      params: []
+    - path: helper cache_clear
+      description: null
+      runnable: true
+      params: []
+    - path: helper commands
+      description: List all command groups
+      runnable: true
+      params: []
+    - path: helper groups
+      description: List all command groups
+      runnable: true
+      params: []
+  resolve:
+    calc add: calc add
+    calc Statistics mean: calc Statistics mean

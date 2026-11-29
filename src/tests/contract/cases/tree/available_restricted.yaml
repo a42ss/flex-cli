@@ -1,0 +1,104 @@
+# available_groups and available_commands, without all, restrict the exposed commands
+# (F-10): groups by name, at every level (groups must be listed for the commands in
+# it), and the other commands by name. helper, backup and ops are hidden.
+features: [F-10]
+user: {}
+project:
+  commands.yml: |
+    available_groups: [groups, tools]
+    available_commands: [deploy, lint]
+    commands:
+      groups:
+        type: group
+        commands:
+          list_type: list
+          deploy:
+            type: wrapper
+            description: Deploy the application
+            args:
+              wrapper: base_wrapper
+              command: ./deploy
+            commands:
+              list_type: list
+              release:
+                type: cli
+                description: Release a version
+                args:
+                  command: ./deploy release
+          backup:
+            type: wrapper
+            description: Back up the data
+            args:
+              wrapper: base_wrapper
+              command: ./backup
+            commands:
+              list_type: list
+              run:
+                type: cli
+                description: Run a backup
+                args:
+                  command: ./backup run
+          tools:
+            type: group
+            description: Developer tools
+            commands:
+              list_type: list
+              lint:
+                type: wrapper
+                description: Lint the code
+                args:
+                  wrapper: base_wrapper
+                  command: ./lint
+                commands:
+                  list_type: list
+                  all:
+                    type: cli
+                    description: Lint every file
+                    args:
+                      command: ./lint --all
+      ops:
+        type: group
+        description: Operations
+        commands:
+          list_type: list
+          monitor:
+            type: wrapper
+            description: Monitor the services
+            args:
+              wrapper: base_wrapper
+              command: ./monitor
+            commands:
+              list_type: list
+              logs:
+                type: cli
+                description: Show the logs
+                args:
+                  command: ./monitor logs
+expect:
+  tree:
+    - path: deploy
+      description: Deploy the application
+      runnable: false
+      params: []
+    - path: deploy release
+      description: Release a version (./deploy release)
+      runnable: true
+      params: []
+    - path: tools
+      description: Developer tools
+      runnable: false
+      params: []
+    - path: tools lint
+      description: Lint the code
+      runnable: false
+      params: []
+    - path: tools lint all
+      description: Lint every file (./lint --all)
+      runnable: true
+      params: []
+  resolve:
+    deploy release: deploy release
+    tools lint all: tools lint all
+    backup run: null
+    helper groups: null
+    ops monitor logs: null
