@@ -86,7 +86,7 @@ import-linter contracts in `pyproject.toml`:
 ### PLAN-0005-T01: Create the layer packages and enforce their import contracts
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```

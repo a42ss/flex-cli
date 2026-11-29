@@ -72,6 +72,11 @@ depends on it.
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/lcli/`                                 | `lcli` / `fcli` CLI: Fire mode and interactive (`cmd`) mode over YAML command configs (`src/lcli/config/`, schema `src/lcli/config/schema/commands.json`)                                                          |
 | `src/flex_cli/`                             | `flex-cli` entry point and handlers (bash emulator, shell proxy, standalone executable)                                                                                                                            |
+| `src/flex_cli/core/`                        | Core layer (ADR-0005): settings and configuration, paths, errors and exit codes, logging, process execution (ADR-0006); no UI libraries                                                                            |
+| `src/flex_cli/commands/`                    | Commands layer (ADR-0005): command DSL model and JSON schema, loading, builders and runners                                                                                                                        |
+| `src/flex_cli/shell/`                       | Shell layer (ADR-0005): environment emulation (env files, bash session, container and alias proxies)                                                                                                               |
+| `src/flex_cli/plugins/`                     | Plugins layer (ADR-0005): the plugin API (a `Plugin` protocol, registration of command builders and handlers)                                                                                                      |
+| `src/flex_cli/ui/`                          | UI layer (ADR-0005): entry points and user interaction (argument parsing, command-line and interactive modes, prompts, output)                                                                                     |
 | `src/flex_framework/`                       | Framework: pinject DI (`object_manager.py`), config model/merge/readers (`config/`), console input and handler router (`console/`), logging, shell emulation (`shell/`, including `.bashrc` and the proxy scripts) |
 | `src/flex_ansible/`                         | Optional Ansible integration (`ansible` extra)                                                                                                                                                                     |
 | `src/tests/`                                | Tests (pytest runner)                                                                                                                                                                                              |
@@ -92,7 +97,8 @@ Architecture overview: [docs/architecture/overview.md](docs/architecture/overvie
   Tests use pytest with an 80% coverage floor. For a single test file, run
   `uv run pytest src/tests/unit/test_lcli.py -q`. The [testing guide](docs/development/testing.md)
   covers the test layout, shared fixtures, markers, snapshots and testing CLIs safely.
-- Lint, types and security: `make lint` runs Ruff, mypy and Bandit on `src/` and `tools/`.
+- Lint, types and security: `make lint` runs Ruff, mypy and Bandit on `src/` and `tools/`,
+  and import-linter with the layer contracts in `pyproject.toml`.
 - Formatting: `make format`. Build Python distributions with `make build`.
 - Optional Docker checks require Docker Engine and Buildx: `make docker-build`,
   `make docker-test IMAGE=flex-cli:local` and `make docker-package`.

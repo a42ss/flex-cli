@@ -11,7 +11,7 @@ help:
 	@echo "  help         list available targets"
 	@echo "  setup        sync all uv dependency groups"
 	@echo "  test         run pytest with coverage reports and the $(COVERAGE_PERCENTAGE)% floor"
-	@echo "  lint         run Ruff, mypy and Bandit"
+	@echo "  lint         run Ruff, import-linter, mypy and Bandit"
 	@echo "  format       apply Ruff import sorting and formatting"
 	@echo "  typecheck    run mypy"
 	@echo "  security     run Bandit"
@@ -41,6 +41,7 @@ test: setup
 lint: setup
 	uv run ruff check src tools
 	uv run ruff format --check src tools
+	uv run lint-imports
 	uv run mypy
 	uv run bandit -r src tools -c pyproject.toml
 

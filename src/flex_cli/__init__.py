@@ -1,6 +1,6 @@
-import lcli
+import importlib.metadata
 
-__version__ = lcli.__version__
+__version__ = importlib.metadata.version("flex-cli")
 
 
 EXECUTABLE_NAME = "flex-cli"

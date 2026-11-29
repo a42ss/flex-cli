@@ -64,6 +64,7 @@ dev = [
     "twine",
     "types-PyYAML",
     "packaging>=26.4",
+    "import-linter>=2.1,<3",
 ]
 docs = [
     "m2r",
@@ -130,3 +131,93 @@ warn_return_any = true
 no_implicit_reexport = true
 strict_equality = true
 extra_checks = true
+
+[[tool.mypy.overrides]]
+# mypy names the modules under src/ "src.flex_cli...", because src/__init__.py exists
+# and explicit_package_bases is on, so the layers are listed under both names.
+module = [
+    "flex_cli.core.*",
+    "flex_cli.commands.*",
+    "flex_cli.plugins.*",
+    "flex_cli.shell.*",
+    "flex_cli.ui.*",
+    "src.flex_cli.core.*",
+    "src.flex_cli.commands.*",
+    "src.flex_cli.plugins.*",
+    "src.flex_cli.shell.*",
+    "src.flex_cli.ui.*",
+]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
+
+[tool.importlinter]
+root_packages = ["flex_cli", "lcli", "flex_framework", "flex_ansible"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: ui > commands | shell > plugins > core"
+type = "layers"
+layers = [
+    "flex_cli.ui",
+    "flex_cli.commands | flex_cli.shell",
+    "flex_cli.plugins",
+    "flex_cli.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "Shell: flex_cli.shell doesn't import flex_cli.plugins"
+type = "forbidden"
+source_modules = ["flex_cli.shell"]
+forbidden_modules = ["flex_cli.plugins"]
+
+[[tool.importlinter.contracts]]
+name = "Legacy: the layers don't import the legacy packages and modules"
+type = "forbidden"
+source_modules = [
+    "flex_cli.core",
+    "flex_cli.commands",
+    "flex_cli.plugins",
+    "flex_cli.shell",
+    "flex_cli.ui",
+]
+forbidden_modules = [
+    "lcli",
+    "flex_framework",
+    "flex_ansible",
+    "flex_cli.application",
+    "flex_cli.etc",
+    "flex_cli.handler",
+]
+
+[[tool.importlinter.contracts]]
+name = "UI libraries: no click, prompt_toolkit, rich or pyfiglet below ui"
+type = "forbidden"
+source_modules = [
+    "flex_cli.core",
+    "flex_cli.commands",
+    "flex_cli.plugins",
+    "flex_cli.shell",
+]
+forbidden_modules = ["click", "prompt_toolkit", "rich", "pyfiglet"]
+
+[[tool.importlinter.contracts]]
+name = "Removed libraries: the layers don't import fire, blessings or pinject"
+type = "forbidden"
+source_modules = [
+    "flex_cli.core",
+    "flex_cli.commands",
+    "flex_cli.plugins",
+    "flex_cli.shell",
+    "flex_cli.ui",
+]
+forbidden_modules = ["fire", "blessings", "pinject"]
