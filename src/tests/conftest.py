@@ -1,10 +1,12 @@
 import logging
 import os
+import shlex
+import subprocess
 import sys
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
@@ -17,6 +19,8 @@ if TYPE_CHECKING:
 
 SNAPSHOTS_DIR = Path(__file__).parent / "fixtures" / "snapshots"
 PINJECT_SCAN_WARNINGS = r"(typing\.(io|re)|'_UnionGenericAlias') is deprecated"
+SHELLS = {"bash", "dash", "fish", "ksh", "sh", "zsh"}
+SHELL_SEPARATORS = {";", "&", "&&", "|", "||", "(", ")", "<("}
 
 # XDG base directories, relative to tmp_path. The *_HOME ones live in the isolated home.
 XDG_DIRECTORIES = {
@@ -76,6 +80,71 @@ def reset_singletons(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
     if "instance" in vars(Input):
         del Input.instance
+
+
+def _tokens(args: object) -> list[str]:
+    if isinstance(args, str | bytes | os.PathLike):
+        command = os.fsdecode(args)
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        try:
+            return list(lexer)
+        except ValueError:
+            return command.split()
+    return [os.fsdecode(arg) for arg in cast(Sequence[str], args)]
+
+
+def _is_interactive(shell_arguments: list[str]) -> bool:
+    """Whether a shell given these arguments reads commands interactively."""
+    arguments = iter(shell_arguments)
+    for argument in arguments:
+        if argument in {"--init-file", "--rcfile", "--interactive"}:
+            return True
+        if argument in {"-o", "+o", "-O", "+O"}:
+            next(arguments, None)
+        elif argument.startswith("--"):
+            continue
+        elif argument[:1] in {"-", "+"} and len(argument) > 1:
+            if "i" in argument[1:]:
+                return True
+            if "c" in argument[1:]:
+                return False
+        else:
+            return False
+    # No -c and no script: the shell reads its commands from stdin.
+    return True
+
+
+def starts_interactive_shell(args: object) -> bool:
+    """Whether a subprocess command line starts an interactive shell."""
+    command: list[str] = []
+    for token in [*_tokens(args), ";"]:
+        if token not in SHELL_SEPARATORS:
+            command.append(token)
+            continue
+        program = command
+        if program and os.path.basename(program[0]) == "env":
+            program = program[1:]
+            while program and (program[0].startswith("-") or "=" in program[0]):
+                program = program[1:]
+        is_shell = bool(program) and os.path.basename(program[0]) in SHELLS
+        if is_shell and _is_interactive(program[1:]):
+            return True
+        command = []
+    return False
+
+
+@pytest.fixture(autouse=True)
+def no_interactive_shell(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail the test if it starts an interactive shell through subprocess."""
+
+    class GuardedPopen(subprocess.Popen):
+        def __init__(self, args: Any, *positional: Any, **options: Any) -> None:
+            if starts_interactive_shell(args):
+                pytest.fail(f"The test started an interactive shell: {args!r}")
+            super().__init__(args, *positional, **options)
+
+    monkeypatch.setattr(subprocess, "Popen", GuardedPopen)
 
 
 @pytest.fixture

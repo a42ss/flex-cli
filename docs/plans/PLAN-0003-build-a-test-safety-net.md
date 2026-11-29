@@ -173,7 +173,7 @@ agent: implementer
 ### PLAN-0003-T07: Test the shell emulator's environment handling
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0003-T01]
 agent: implementer
 ```
