@@ -88,7 +88,7 @@ kinds of ADR-0011; PLAN-0007 passes the plugin registry.
 ### PLAN-0006-T01: Read YAML with source positions
 
 ```yaml
-status: todo
+status: done
 depends_on: []
 agent: implementer
 ```
