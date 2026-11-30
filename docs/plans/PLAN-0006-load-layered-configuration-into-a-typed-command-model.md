@@ -170,7 +170,7 @@ agent: implementer
 ### PLAN-0006-T04: Cache the merged configuration
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0006-T03]
 agent: implementer
 ```
