@@ -20,6 +20,18 @@ from flex_cli.core.errors import ConfigurationError
 pytestmark = pytest.mark.unit
 
 
+def invalid_month_message() -> str:
+    """Python's own message for month 13, whose wording changed in Python 3.14."""
+    try:
+        datetime.date(2024, 13, 31)
+    except ValueError as error:
+        return str(error)
+    raise AssertionError("datetime.date accepted month 13")
+
+
+INVALID_MONTH = invalid_month_message()
+
+
 def write_yaml(directory: Path, text: str) -> Path:
     """Write the dedented `text` to `<directory>/config.yaml` and return its path."""
     path = directory / "config.yaml"
@@ -553,7 +565,7 @@ def test_a_syntax_error_names_the_file_and_line(tmp_path: Path) -> None:
         pytest.param(
             "up: 1\nsince: 2024-13-31\n",
             2,
-            "invalid timestamp '2024-13-31': month must be in 1..12",
+            f"invalid timestamp '2024-13-31': {INVALID_MONTH}",
             id="invalid-scalar",
         ),
         pytest.param(
@@ -717,9 +729,7 @@ def test_an_invalid_value_that_a_repeated_key_replaces_is_an_error(
 
     error = load_error(path)
 
-    assert str(error) == (
-        f"{path}:1: invalid timestamp '2024-13-31': month must be in 1..12"
-    )
+    assert str(error) == f"{path}:1: invalid timestamp '2024-13-31': {INVALID_MONTH}"
 
 
 def test_a_billion_laughs_document_is_an_error(tmp_path: Path) -> None:
