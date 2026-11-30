@@ -24,6 +24,32 @@ EXIT_LATER = (
     "import pathlib, sys, time; time.sleep(0.2); "
     "pathlib.Path(sys.argv[1]).write_text('exited')"
 )
+INPUT_SIZE = 2**20
+# Presses Ctrl-C, which a terminal sends as SIGINT to the whole process group, and
+# survives it. Then reads stdin to its end and writes the number of bytes it read to
+# the file named by its first argument.
+CTRL_C_THEN_READ_STDIN = """\
+import os, pathlib, signal, sys
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+os.killpg(0, signal.SIGINT)
+pathlib.Path(sys.argv[1]).write_text(str(len(sys.stdin.buffer.read())))
+"""
+# Runs its arguments with INPUT_SIZE bytes of input and the output captured. Then
+# prints the name of the error that ended the run and exits with its exit code, as an
+# entry point would. Python keeps SIGINT ignored if it starts with SIGINT ignored, as
+# in a background job, so the script restores KeyboardInterrupt first.
+RUN_WITH_INPUT = f"""\
+import signal, sys
+from flex_cli.core.errors import exit_code_for
+from flex_cli.core.process import run
+
+signal.signal(signal.SIGINT, signal.default_int_handler)
+try:
+    run(sys.argv[1:], input="x" * {INPUT_SIZE}, capture=True)
+except BaseException as error:
+    print(type(error).__name__)
+    raise SystemExit(exit_code_for(error))
+"""
 # Arguments that a shell would split, expand or execute.
 LITERAL_ARGUMENTS = [
     "two words",
@@ -76,14 +102,16 @@ def _interrupt(
     return interrupted
 
 
-def _run_interrupted(argv: list[str], *, capture: bool = False) -> Interrupted:
+def _run_interrupted(
+    argv: list[str], *, capture: bool = False, timeout: float | None = None
+) -> Interrupted:
     """Run argv and return the Interrupted error it raises.
 
     A KeyboardInterrupt that escapes from run would stop the whole test session, so
     it fails the test instead.
     """
     try:
-        run(argv, capture=capture)
+        run(argv, capture=capture, timeout=timeout)
     except Interrupted as error:
         return error
     except KeyboardInterrupt:
@@ -121,10 +149,16 @@ def test_run_returns_the_exit_code_of_the_child(exit_code: int) -> None:
 def test_a_child_killed_by_a_signal_reports_128_plus_the_signal_number(
     signal_number: signal.Signals, exit_code: int
 ) -> None:
-    result = run(
-        [PYTHON, "-c", f"import os; os.kill(os.getpid(), {int(signal_number)})"],
-        capture=True,
+    # The child restores the default action first: it inherits an ignored SIGINT
+    # when the tests run in a background job, and Python keeps it ignored. SIGKILL
+    # has no action to restore.
+    number = int(signal_number)
+    restore = (
+        "" if number == signal.SIGKILL else f"signal.signal({number}, signal.SIG_DFL); "
     )
+    kill_itself = f"import os, signal; {restore}os.kill(os.getpid(), {number})"
+
+    result = run([PYTHON, "-c", kill_itself], capture=True)
 
     assert result.returncode == exit_code
 
@@ -223,6 +257,12 @@ def test_a_string_is_not_an_argument_vector() -> None:
         run("ls -l")
 
 
+@pytest.mark.unit
+def test_an_empty_argument_vector_is_rejected() -> None:
+    with pytest.raises(ValueError, match="^argv is empty"):
+        run([])
+
+
 @pytest.mark.integration
 def test_a_child_that_outlives_the_timeout_is_killed(
     started: list[subprocess.Popen[str]],
@@ -277,6 +317,47 @@ def test_after_an_interrupt_captured_output_is_still_read(
 
     [process] = interrupted
     assert process.returncode == 0
+
+
+@pytest.mark.integration
+def test_ctrl_c_stops_the_input_and_waits_for_a_child_that_survives_it(
+    tmp_path: Path,
+) -> None:
+    # A real Ctrl-C while run() writes more input than the pipe holds. The child
+    # sends SIGINT to its process group, as a terminal does; start_new_session puts
+    # only the interpreter that calls run() and the child in that group. The child
+    # then reads stdin to its end, so it exits only if run() closes stdin.
+    bytes_read = tmp_path / "bytes-read"
+    child = [PYTHON, "-c", CTRL_C_THEN_READ_STDIN, str(bytes_read)]
+    try:
+        result = subprocess.run(  # noqa: S603 -- The current interpreter, fixed code.
+            [PYTHON, "-c", RUN_WITH_INPUT, *child],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=20,
+            start_new_session=True,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail("run() still waited for the child 20 seconds after Ctrl-C")
+
+    assert (result.returncode, result.stdout) == (130, "Interrupted\n"), result.stderr
+    # The child read the end of the file instead of the rest of the input.
+    assert int(bytes_read.read_text("utf-8")) < INPUT_SIZE
+
+
+@pytest.mark.integration
+def test_the_wait_after_an_interrupt_ends_at_the_timeout(
+    started: list[subprocess.Popen[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The simulated Ctrl-C sends no SIGINT, so the child goes on sleeping.
+    _interrupt(monkeypatch, "communicate")
+
+    _run_interrupted([PYTHON, "-c", "import time; time.sleep(10)"], timeout=0.2)
+
+    [process] = started
+    assert process.returncode == -signal.SIGKILL
 
 
 # run_shell

@@ -1,4 +1,10 @@
-"""In the five layers, only core/process.py may start processes (ADR-0006)."""
+"""Rules for the code of the five layers, checked with a scanner.
+
+- Only core/process.py may start processes (ADR-0006).
+- Modules import the other modules of flex_cli relatively (`from .paths import
+  ensure_dir`). mypy names the files below src/ `src.flex_cli...`, so it types the
+  names of an absolute import of flex_cli as Any, out of reach of its strict checks.
+"""
 
 import ast
 import textwrap
@@ -15,6 +21,7 @@ LAYERS = ["core", "commands", "plugins", "shell", "ui"]
 # The only exception: the process runner imports subprocess.
 ALLOWED = {(Path("core/process.py"), "import subprocess")}
 OS_FUNCTIONS = {"system", "popen"}
+ABSOLUTE_IMPORT = "absolute import of flex_cli"
 
 
 class Finding(NamedTuple):
@@ -27,10 +34,11 @@ class Finding(NamedTuple):
 
 
 def scan(root: Path, directories: Sequence[str]) -> list[Finding]:
-    """Find process-starting code in the Python files below `root / directory`.
+    """Find code that breaks a rule in the Python files below `root / directory`.
 
-    Reports `import subprocess` (any import of the module), `os.system`, `os.popen`
-    and `shell=True`, sorted, with paths relative to `root`.
+    Reports `import subprocess` (any import of the module), `os.system`, `os.popen`,
+    `shell=True` and absolute imports of flex_cli, sorted, with paths relative to
+    `root`.
     """
     findings = []
     for directory in directories:
@@ -45,11 +53,17 @@ def _find(tree: ast.AST) -> Iterator[tuple[int, str]]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name.partition(".")[0] == "subprocess":
+                package = alias.name.partition(".")[0]
+                if package == "subprocess":
                     yield node.lineno, "import subprocess"
+                elif package == "flex_cli":
+                    yield node.lineno, ABSOLUTE_IMPORT
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            if node.module.partition(".")[0] == "subprocess":
+            package = node.module.partition(".")[0]
+            if package == "subprocess":
                 yield node.lineno, "import subprocess"
+            elif package == "flex_cli":
+                yield node.lineno, ABSOLUTE_IMPORT
             elif node.module == "os":
                 for alias in node.names:
                     if alias.name in OS_FUNCTIONS:
@@ -78,13 +92,23 @@ def _write(path: Path, code: str) -> None:
 def test_only_core_process_starts_processes_in_the_layers() -> None:
     findings = scan(FLEX_CLI, LAYERS)
 
-    assert [str(f) for f in findings if (f.path, f.rule) not in ALLOWED] == []
+    assert [
+        str(f)
+        for f in findings
+        if f.rule != ABSOLUTE_IMPORT and (f.path, f.rule) not in ALLOWED
+    ] == []
 
 
 def test_the_scan_of_the_layers_finds_the_process_runner() -> None:
     findings = scan(FLEX_CLI, LAYERS)
 
-    assert {(f.path, f.rule) for f in findings} == ALLOWED
+    assert {(f.path, f.rule) for f in findings if f.rule != ABSOLUTE_IMPORT} == ALLOWED
+
+
+def test_the_layers_import_flex_cli_relatively() -> None:
+    findings = scan(FLEX_CLI, LAYERS)
+
+    assert [str(f) for f in findings if f.rule == ABSOLUTE_IMPORT] == []
 
 
 def test_scan_reports_every_rule(tmp_path: Path) -> None:
@@ -100,6 +124,8 @@ def test_scan_reports_every_rule(tmp_path: Path) -> None:
         os.system("ls")
         os.popen("ls")
         run("ls", shell=True)
+        import flex_cli.core.paths
+        from flex_cli.core.process import run_shell
         """,
     )
 
@@ -112,7 +138,44 @@ def test_scan_reports_every_rule(tmp_path: Path) -> None:
         "layer/starts.py:7: os.system",
         "layer/starts.py:8: os.popen",
         "layer/starts.py:9: shell=True",
+        "layer/starts.py:10: absolute import of flex_cli",
+        "layer/starts.py:11: absolute import of flex_cli",
     ]
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "import flex_cli",
+        "import flex_cli.core.errors as errors",
+        "import os, flex_cli.core",
+        "from flex_cli import core",
+        "from flex_cli.core.errors import UsageError",
+    ],
+)
+def test_scan_reports_an_absolute_import_of_flex_cli(
+    tmp_path: Path, statement: str
+) -> None:
+    _write(tmp_path / "layer" / "imports.py", f"{statement}\n")
+
+    assert [str(finding) for finding in scan(tmp_path, ["layer"])] == [
+        "layer/imports.py:1: absolute import of flex_cli"
+    ]
+
+
+def test_scan_accepts_relative_imports_and_other_packages(tmp_path: Path) -> None:
+    _write(
+        tmp_path / "layer" / "imports.py",
+        """\
+        from . import errors
+        from .errors import UsageError
+        from ..core.paths import ensure_dir
+        import flex_cli_plugin
+        from flex_clipboard import copy
+        """,
+    )
+
+    assert scan(tmp_path, ["layer"]) == []
 
 
 def test_scan_ignores_code_that_starts_no_process(tmp_path: Path) -> None:

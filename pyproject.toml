@@ -135,7 +135,11 @@ extra_checks = true
 
 [[tool.mypy.overrides]]
 # mypy names the modules under src/ "src.flex_cli...", because src/__init__.py exists
-# and explicit_package_bases is on, so the layers are listed under both names.
+# and explicit_package_bases is on, so the layers are listed under both names. For the
+# same reason, the modules of the layers import flex_cli modules relatively
+# ("from .paths import ensure_dir"): mypy types the names of an absolute import of
+# flex_cli as Any, out of reach of these checks. src/tests/unit/core/test_layer_rules.py
+# enforces it.
 module = [
     "flex_cli.core.*",
     "flex_cli.commands.*",

@@ -83,8 +83,11 @@ def resolve_paths(
     are the platformdirs defaults. The home directory is ``$HOME`` if it is an
     absolute path, otherwise the one that ``Path.home()`` returns.
 
-    Resolving creates nothing: it only looks for the project directories.
+    Resolving creates nothing: it only looks for the project directories. A relative
+    ``cwd`` is a programming error that raises ``ValueError``.
     """
+    if not cwd.is_absolute():
+        raise ValueError(f"cwd must be an absolute path, not {str(cwd)!r}")
     home = _absolute(environ.get("HOME", "")) or Path.home()
     if platform == "win32":
         base = _platformdirs_directories()

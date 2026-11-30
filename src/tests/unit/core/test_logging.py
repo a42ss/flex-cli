@@ -1,5 +1,8 @@
 import logging
+import os
 import re
+import stat
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -50,6 +53,21 @@ def test_the_first_record_lands_in_flex_cli_log_in_the_log_dir(tmp_path: Path) -
     assert re.fullmatch(
         rf"{TIMESTAMP} INFO     flex_cli\.core\.example: loaded 3 files\n", text
     ), text
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_the_log_dir_is_created_private(tmp_path: Path, logger: logging.Logger) -> None:
+    # Records may contain command arguments. With the usual umask, a directory
+    # created with the default mode would be readable by everyone.
+    log_dir = tmp_path / "state" / "flex-cli" / "log"
+    configure_logging(logging.INFO, log_dir)
+    umask = os.umask(0o022)
+    try:
+        logger.error("deploy --password=secret failed")
+    finally:
+        os.umask(umask)
+
+    assert oct(stat.S_IMODE(log_dir.stat().st_mode)) == "0o700"
 
 
 def test_records_are_appended_to_an_existing_log_file(

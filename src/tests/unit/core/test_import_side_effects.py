@@ -2,7 +2,10 @@
 
 `check_import_side_effects` imports every module of some packages in a new
 interpreter whose HOME, XDG base directories and cwd are inside a sandbox directory.
-The check fails when the imports change anything in the sandbox or change sys.path.
+The check fails when the imports change anything in the sandbox, change sys.path or
+load a forbidden module. import-linter checks the import statements of the layers
+only, so it misses a forbidden module that Python loads for them anyway, for
+example through the parent package flex_cli.
 """
 
 import json
@@ -10,7 +13,7 @@ import os
 import subprocess
 import sys
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 import pytest
@@ -25,6 +28,24 @@ LAYERS = [
     "flex_cli.shell",
     "flex_cli.ui",
 ]
+LAYERS_BELOW_UI = [
+    "flex_cli.core",
+    "flex_cli.commands",
+    "flex_cli.plugins",
+    "flex_cli.shell",
+]
+# The modules that the contracts in pyproject.toml forbid: the legacy packages and
+# the removed libraries in the layers, the UI libraries below flex_cli.ui.
+LEGACY = [
+    "lcli",
+    "flex_framework",
+    "flex_ansible",
+    "flex_cli.application",
+    "flex_cli.etc",
+    "flex_cli.handler",
+]
+REMOVED_LIBRARIES = ["fire", "blessings", "pinject"]
+UI_LIBRARIES = ["click", "prompt_toolkit", "rich", "pyfiglet"]
 
 # HOME, the XDG base directories and the cwd of the interpreter, relative to the
 # sandbox: the layout of the isolated_home fixture.
@@ -41,12 +62,14 @@ XDG_DIRECTORIES = {
 }
 
 # Imports the packages named by the arguments and every module below them, found with
-# pkgutil.walk_packages. Then prints sys.path from before and after the imports and the
-# names of the imported modules, as JSON. What the modules print goes to stderr.
+# pkgutil.walk_packages. Then prints sys.path from before and after the imports, the
+# names of the imported modules and the modules that the imports added to
+# sys.modules, as JSON. What the modules print goes to stderr.
 IMPORT_EVERY_MODULE = """\
 import contextlib, importlib, json, pkgutil, sys
 
 sys_path_before = list(sys.path)
+sys_modules_before = set(sys.modules)
 modules = []
 with contextlib.redirect_stdout(sys.stderr):
     for name in sys.argv[1:]:
@@ -59,13 +82,18 @@ report = {
     "sys.path before": sys_path_before,
     "sys.path after": sys.path,
     "modules": modules,
+    "loaded": sorted(set(sys.modules) - sys_modules_before),
 }
 print(json.dumps(report))
 """
 
 
 def check_import_side_effects(
-    packages: Sequence[str], sandbox: Path, *, python_path: Sequence[Path] = (SRC,)
+    packages: Sequence[str],
+    sandbox: Path,
+    *,
+    python_path: Sequence[Path] = (SRC,),
+    forbidden: Collection[str] = (),
 ) -> list[str]:
     """Import every module of the packages in a new interpreter; return their names.
 
@@ -75,8 +103,9 @@ def check_import_side_effects(
     PYTHONDONTWRITEBYTECODE.
 
     Fails the test when an import fails, when the imports create or remove anything
-    below `sandbox` (the message names each path, relative to `sandbox`), or when
-    they change sys.path.
+    below `sandbox` (the message names each path, relative to `sandbox`), when they
+    change sys.path, or when they load a module named in `forbidden` or one of its
+    submodules, also through a parent package (the message names each one).
     """
     home = sandbox / HOME
     cwd = sandbox / CWD
@@ -122,8 +151,18 @@ def check_import_side_effects(
             f"  before: {report['sys.path before']}\n"
             f"  after:  {report['sys.path after']}"
         )
+    found = [f"  {name}" for name in sorted(forbidden) if _loaded(name, report)]
+    if found:
+        pytest.fail("\n".join([f"{importing} loaded forbidden modules:", *found]))
     modules: list[str] = report["modules"]
     return modules
+
+
+def _loaded(name: str, report: dict[str, list[str]]) -> bool:
+    """Whether the imports of the report loaded the module `name` or a submodule."""
+    return any(
+        module == name or module.startswith(f"{name}.") for module in report["loaded"]
+    )
 
 
 def _tree(directory: Path) -> set[str]:
@@ -152,6 +191,17 @@ def test_importing_the_layers_creates_nothing_and_keeps_sys_path(
     modules = check_import_side_effects(LAYERS, tmp_path)
 
     assert sorted(modules) == _module_names(SRC, LAYERS)
+
+
+def test_importing_the_layers_loads_no_legacy_package_or_removed_library(
+    tmp_path: Path,
+) -> None:
+    check_import_side_effects(LAYERS, tmp_path, forbidden=[*LEGACY, *REMOVED_LIBRARIES])
+
+
+def test_importing_the_layers_below_ui_loads_no_ui_library(tmp_path: Path) -> None:
+    # A separate interpreter: flex_cli.ui may load the UI libraries.
+    check_import_side_effects(LAYERS_BELOW_UI, tmp_path, forbidden=UI_LIBRARIES)
 
 
 # The check, applied to temporary packages
@@ -273,6 +323,47 @@ def test_a_module_that_changes_sys_path_on_import_fails_the_check(
     assert heading == "Importing the modules of path_changer changed sys.path:"
     assert "added-on-import" not in before
     assert after.endswith(", 'added-on-import']")
+
+
+def test_a_module_that_loads_a_forbidden_module_fails_the_check(
+    packages: Path, sandbox: Path
+) -> None:
+    # Stubs named like a removed library and its submodule, and a module whose name
+    # only starts like it.
+    for stub in ["fire/__init__.py", "fire/core.py", "firewall.py"]:
+        _write(packages / stub, "")
+    _write(packages / "layer" / "__init__.py", "")
+    _write(packages / "layer" / "cli.py", "import fire.core, firewall\n")
+
+    with pytest.raises(pytest.fail.Exception) as failure:
+        check_import_side_effects(
+            ["layer"], sandbox, python_path=[packages], forbidden=["pinject", "fire"]
+        )
+
+    assert str(failure.value) == (
+        "Importing the modules of layer loaded forbidden modules:\n  fire"
+    )
+
+
+@pytest.mark.parametrize("forbidden", ["legacy", "app.legacy"])
+def test_a_forbidden_module_that_the_parent_package_loads_fails_the_check(
+    packages: Path, sandbox: Path, forbidden: str
+) -> None:
+    # import-linter misses this case: app.layer imports nothing, but Python imports
+    # its parent package app first.
+    _write(packages / "legacy" / "__init__.py", "")
+    _write(packages / "app" / "legacy" / "__init__.py", "")
+    _write(packages / "app" / "__init__.py", f"import {forbidden}\n")
+    _write(packages / "app" / "layer" / "__init__.py", "")
+
+    with pytest.raises(pytest.fail.Exception) as failure:
+        check_import_side_effects(
+            ["app.layer"], sandbox, python_path=[packages], forbidden=[forbidden]
+        )
+
+    assert str(failure.value) == (
+        f"Importing the modules of app.layer loaded forbidden modules:\n  {forbidden}"
+    )
 
 
 def test_a_module_that_fails_to_import_fails_the_check(

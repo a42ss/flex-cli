@@ -10,9 +10,11 @@ Exit codes propagate: `run` returns the child's exit status in a `ProcessResult`
 raises only when the child can't start, is interrupted or times out.
 """
 
+import contextlib
 import os
 import shlex
 import subprocess  # nosec B404 # The process runner of ADR-0006 starts every process.
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeAlias, TypedDict, Unpack
@@ -59,14 +61,18 @@ def run(
     are captured instead of inherited. `input` is written to stdin, which is inherited
     otherwise. Text is UTF-8; undecodable bytes are replaced.
 
-    Raises `CommandNotFound` when the executable doesn't exist, and `TimeoutError`
-    after killing a child that runs longer than `timeout` seconds. On Ctrl-C
-    (`KeyboardInterrupt`), waits for the child, which got the SIGINT too, to exit
-    and then raises `Interrupted`.
+    Raises `CommandNotFound` when the executable doesn't exist, `TimeoutError` after
+    killing a child that runs longer than `timeout` seconds, and `ValueError` when
+    `argv` is empty, a programming error. On Ctrl-C (`KeyboardInterrupt`), stops
+    writing `input` and closes stdin, waits for the child, which got the SIGINT
+    too, to exit, and then raises `Interrupted`. The timeout also ends that wait,
+    by killing the child.
     """
     if isinstance(argv, str):
         raise TypeError("argv must be a sequence of arguments, not a string")
     arguments = [os.fspath(argument) for argument in argv]
+    if not arguments:
+        raise ValueError("argv is empty: it must start with the program to run")
     try:
         process = subprocess.Popen(  # noqa: S603 -- The one launch point of ADR-0006.  # nosec B603 # An argument vector without a shell: arguments can't inject shell code.
             arguments,
@@ -83,10 +89,11 @@ def run(
             raise
         raise CommandNotFound(arguments[0]) from error
     with process:
+        deadline = None if timeout is None else time.monotonic() + timeout
         try:
             stdout, stderr = process.communicate(input, timeout)
         except KeyboardInterrupt:
-            _wait_after_interrupt(process)
+            _wait_after_interrupt(process, deadline)
             raise Interrupted() from None
         except subprocess.TimeoutExpired as error:
             process.kill()
@@ -119,14 +126,29 @@ def quote(value: str) -> str:
     return shlex.quote(value)
 
 
-def _wait_after_interrupt(process: subprocess.Popen[str]) -> None:
+def _wait_after_interrupt(
+    process: subprocess.Popen[str], deadline: float | None
+) -> None:
+    # Stop the input: close stdin, so that the child reads the end of the file. A
+    # retried communicate() would go on writing the input on Python 3.13 and later,
+    # but on 3.11 and 3.12 it neither writes the rest nor closes stdin, so a child
+    # that reads to the end would never exit. Without stdin, communicate() doesn't
+    # flush the closed pipe either.
+    stdin, process.stdin = process.stdin, None
+    if stdin is not None:
+        with contextlib.suppress(OSError):
+            stdin.close()
     # Further Ctrl-C presses don't stop the wait, as in a POSIX shell. communicate()
     # keeps draining the pipes, so a child that writes after the SIGINT can't block.
     while True:
+        remaining = None if deadline is None else max(deadline - time.monotonic(), 0)
         try:
-            process.communicate()
+            process.communicate(timeout=remaining)
         except KeyboardInterrupt:
             continue
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
         return
 
 

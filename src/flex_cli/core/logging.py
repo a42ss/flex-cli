@@ -9,6 +9,8 @@ import logging
 from io import TextIOWrapper
 from pathlib import Path
 
+from .paths import ensure_dir
+
 LOGGER_NAME = "flex_cli"
 LOG_FILE_NAME = "flex-cli.log"
 LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
@@ -16,7 +18,11 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 class LazyFileHandler(logging.FileHandler):
-    """A file handler that creates the file and its directory for the first record."""
+    """A file handler that creates the file and its directory for the first record.
+
+    The directory is created private (`ensure_dir`): records may contain command
+    arguments.
+    """
 
     def __init__(self, filename: Path) -> None:
         super().__init__(
@@ -24,7 +30,7 @@ class LazyFileHandler(logging.FileHandler):
         )
 
     def _open(self) -> TextIOWrapper:
-        Path(self.baseFilename).parent.mkdir(parents=True, exist_ok=True)
+        ensure_dir(Path(self.baseFilename).parent)
         return super()._open()
 
     def emit(self, record: logging.LogRecord) -> None:
