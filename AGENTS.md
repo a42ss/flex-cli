@@ -132,11 +132,17 @@ to determine whether any historical finding remains open.
   below `src/` `src.flex_cli...`, so it types the names of an absolute `flex_cli` import
   as `Any`, out of reach of its strict checks. `src/tests/unit/core/test_layer_rules.py`
   enforces this; tests keep their absolute imports.
-- Framework errors derive from `flex_framework.exceptions.FlexException` (with `error_code` and
-  `exit_code`); `lcli` errors derive from `lcli.exceptions.LcliException`.
-- Dependency injection uses pinject constructor injection with `@pinject.annotate_arg(...)`
-  bindings (for example `flex_framework.config.deployment`). Follow existing patterns until an
-  accepted ADR says otherwise.
+- In the legacy packages (`lcli`, `flex_framework`, `flex_ansible` and the `flex_cli`
+  application, `etc` and `handler` packages), framework errors derive from
+  `flex_framework.exceptions.FlexException` (with `error_code` and `exit_code`), `lcli` errors
+  derive from `lcli.exceptions.LcliException`, and dependency injection uses pinject
+  constructor injection with `@pinject.annotate_arg(...)` bindings (for example
+  `flex_framework.config.deployment`).
+- In the layers, errors derive from `flex_cli.core.errors.FlexCliError`, each class with its
+  exit code; objects are wired explicitly, without pinject
+  ([ADR-0007](docs/architecture/decisions/ADR-0007-explicit-composition-root.md)); processes
+  start only through `flex_cli.core.process` (`run`, `run_shell` and `quote`); and nothing
+  imports the legacy packages (the import-linter contracts in `pyproject.toml`).
 - Pass argument lists to subprocesses. If a shell is unavoidable, quote every interpolated value
   with `shlex.quote`. Never use `os.system`. Propagate exit codes.
 - Write new tests in pytest style, following the [testing guide](docs/development/testing.md).

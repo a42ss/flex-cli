@@ -5,6 +5,7 @@ The children are the running interpreter with small inline scripts, and `sh` for
 """
 
 import json
+import os
 import signal
 import subprocess
 import sys
@@ -17,6 +18,8 @@ from flex_cli.core.errors import CommandNotFound, Interrupted
 from flex_cli.core.process import ProcessResult, quote, run, run_shell
 
 PYTHON = sys.executable
+# The source tree under test, for interpreters that this module starts itself.
+SRC = Path(__file__).parents[3]
 PRINT_ARGUMENTS = "import json, sys; print(json.dumps(sys.argv[1:]))"
 PRINT_OUT_AND_ERR = "import sys; print('out'); print('err', file=sys.stderr)"
 # Sleeps, then writes "exited" to the file named by its first argument.
@@ -338,6 +341,7 @@ def test_ctrl_c_stops_the_input_and_waits_for_a_child_that_survives_it(
             timeout=20,
             start_new_session=True,
             check=False,
+            env={**os.environ, "PYTHONPATH": str(SRC)},
         )
     except subprocess.TimeoutExpired:
         pytest.fail("run() still waited for the child 20 seconds after Ctrl-C")
