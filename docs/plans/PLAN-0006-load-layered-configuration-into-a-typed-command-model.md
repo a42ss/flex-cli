@@ -149,7 +149,7 @@ agent: implementer
 ### PLAN-0006-T03: Merge documents with provenance
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0006-T01]
 agent: implementer
 ```
