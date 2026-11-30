@@ -36,7 +36,7 @@ input:
 expect:
   context: help
   ran: [deploy release]
-  fallback: ["lcli  ", "lcli deploy ", lcli help cli_info]
+  fallback: [lcli, lcli deploy, lcli help cli_info]
   output:
     - |
       lcli

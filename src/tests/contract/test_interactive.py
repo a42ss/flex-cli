@@ -25,7 +25,8 @@ Each case in cases/interactive/*.yaml runs against every adapter. A case has:
   - ``ran``: the configured commands that ran, by path, in order, including the
     ``cli_info`` command of the context, which runs whenever the prompt is
     refreshed;
-  - ``fallback``: the command lines that ran through the shell, in order;
+  - ``fallback``: the command lines that ran through the shell, in order, compared
+    by their shell words (shell_words.py): the blanks between words don't matter;
   - ``chooser`` (default ``[]``): what the chooser of ``/`` offered each time it
     opened, as ``{choices, buttons}``;
   - ``completions`` (default ``{}``): each text of ``complete`` mapped to the sorted
@@ -54,6 +55,7 @@ import yaml
 
 from .adapters import expectations, legacy
 from .harness import Workspace
+from .shell_words import shell_words
 
 pytestmark = pytest.mark.integration
 
@@ -62,6 +64,55 @@ CASES = Path(__file__).resolve().parent / "cases" / "interactive"
 # The results that every case must expect, and the defaults of the others.
 REQUIRED = ("context", "ran", "fallback", "output")
 DEFAULTS: dict[str, Any] = {"chooser": [], "completions": {}, "cleared": 1}
+
+# Defects of lcli 0.3.7 that contradict ADR-0009.
+COMPLETION_FINDING = (
+    "Finding: after / and a partial name, Tab offers nothing, because lcli looks the "
+    "partial name up as a path instead of completing it, contradicting F-33"
+)
+VERBOSE_FINDING = (
+    "Finding: interactive mode reads args.config.verbose of the context, such as the "
+    "wrapper, instead of the command that runs, contradicting F-34"
+)
+# Two wrappers: the command release of deploy sets verbose to false, and build sets
+# it to false for itself but not for its command compile.
+VERBOSE_CONFIG = """
+commands:
+  groups:
+    type: group
+    commands:
+      list_type: list
+      deploy:
+        type: wrapper
+        description: Deploy the application
+        args:
+          wrapper: base_wrapper
+          command: ./deploy
+        commands:
+          list_type: list
+          release:
+            type: cli
+            description: Release a version
+            args:
+              command: ./deploy release
+              config:
+                verbose: false
+      build:
+        type: wrapper
+        description: Build the application
+        args:
+          wrapper: base_wrapper
+          command: ./build
+          config:
+            verbose: false
+        commands:
+          list_type: list
+          compile:
+            type: cli
+            description: Compile the sources
+            args:
+              command: ./build compile
+"""
 
 
 class _Dumper(yaml.SafeDumper):
@@ -119,6 +170,21 @@ def unmatched_fragment(output: str, fragments: list[str]) -> str | None:
     return None
 
 
+def comparable(key: str, value: Any) -> Any:
+    """The result ``value`` of ``key`` as the cases compare it: the command lines of
+    ``fallback`` split into shell words. A line that /bin/sh can't split stays
+    text, so that it differs from every split line."""
+    if key != "fallback" or not isinstance(value, list):
+        return value
+    lines: list[Any] = []
+    for line in value:
+        try:
+            lines.append(shell_words(line))
+        except ValueError:
+            lines.append(line)
+    return lines
+
+
 def check_session(session: dict[str, Any], expected: dict[str, Any]) -> None:
     """Fail, printing the actual session as YAML, unless it is the expected one."""
     missing = [key for key in REQUIRED if key not in expected]
@@ -126,11 +192,12 @@ def check_session(session: dict[str, Any], expected: dict[str, Any]) -> None:
         raise ValueError(f"The case doesn't expect {', '.join(missing)}.")
     problems = []
     for key in ("context", "ran", "fallback", *DEFAULTS):
-        want = expected.get(key, DEFAULTS.get(key))
-        if session[key] != want:
+        want = comparable(key, expected.get(key, DEFAULTS.get(key)))
+        actual = comparable(key, session[key])
+        if actual != want:
             diff = difflib.unified_diff(
                 as_yaml({key: want}, flow=False).splitlines(keepends=True),
-                as_yaml({key: session[key]}, flow=False).splitlines(keepends=True),
+                as_yaml({key: actual}, flow=False).splitlines(keepends=True),
                 "expect",
                 "actual",
             )
@@ -159,6 +226,19 @@ def test_the_session_matches_the_case(
     check_session(dict(session), expectations(case, adapter))
 
 
+@pytest.mark.parametrize("name", cases())
+def test_the_case_expects_known_results_also_after_each_change(name: str) -> None:
+    # The legacy adapter doesn't use expect_after, so typos in it would go unnoticed.
+    case = load_case(CASES / name)
+    keys = {*REQUIRED, *DEFAULTS}
+
+    entries = {"expect": case["expect"], **case.get("expect_after", {})}
+
+    assert set(REQUIRED) <= set(case["expect"])
+    for entry, results in entries.items():
+        assert set(results) <= keys, f"{entry} expects {sorted(set(results) - keys)}"
+
+
 def test_a_changed_case_fails_and_prints_the_actual_session(
     adapter: ModuleType, workspace: Workspace
 ) -> None:
@@ -183,6 +263,75 @@ def test_output_fragments_must_appear_in_order() -> None:
     assert unmatched_fragment(output, ["lcli\n", "> q", "Bye"]) is None
     assert unmatched_fragment(output, ["Bye", "> q"]) == "> q"
     assert unmatched_fragment(output, ["Bye\n"]) == "Bye\n"
+
+
+def test_fallback_command_lines_are_compared_by_their_shell_words() -> None:
+    expected = {
+        "context": "deploy",
+        "ran": [],
+        "fallback": [
+            "/opt/acme/bin/acme deploy",
+            "/opt/acme/bin/acme deploy release --version 2",
+        ],
+        "output": [],
+    }
+    session = {
+        **DEFAULTS,
+        "context": "deploy",
+        "ran": [],
+        "fallback": [
+            " /opt/acme/bin/acme   deploy ",
+            "/opt/acme/bin/acme deploy\trelease --version 2\n",
+        ],
+        "output": "",
+    }
+
+    check_session(session, expected)
+
+    session["fallback"][1] = "/opt/acme/bin/acme deploy release '--version 2'"
+    with pytest.raises(pytest.fail.Exception, match="The fallback differs"):
+        check_session(session, expected)
+
+
+@pytest.mark.feature("F-33")
+def test_tab_after_a_slash_completes_a_partial_name(
+    adapter: ModuleType, workspace: Workspace, request: pytest.FixtureRequest
+) -> None:
+    if adapter is legacy:
+        request.applymarker(pytest.mark.xfail(strict=True, reason=COMPLETION_FINDING))
+    case = load_case(CASES / "completion_at_the_top_level.yaml")
+    case["complete"] = ["/ de", "/ deploy ro"]
+
+    completions = adapter.run_session(workspace, case)["completions"]
+
+    assert "deploy" in completions["/ de"]
+    assert "rollback" in completions["/ deploy ro"]
+
+
+@pytest.mark.feature("F-34")
+@pytest.mark.parametrize(
+    ("path", "echoed"),
+    [
+        pytest.param("deploy release", False, id="verbose-false-on-the-command"),
+        pytest.param("build compile", True, id="verbose-false-on-the-wrapper"),
+    ],
+)
+def test_the_echo_follows_the_verbose_setting_of_the_command(
+    adapter: ModuleType,
+    workspace: Workspace,
+    request: pytest.FixtureRequest,
+    path: str,
+    echoed: bool,
+) -> None:
+    if adapter is legacy:
+        request.applymarker(pytest.mark.xfail(strict=True, reason=VERBOSE_FINDING))
+    context, name = path.split()
+    case = {"config": VERBOSE_CONFIG, "start": [context], "input": [name]}
+
+    session = adapter.run_session(workspace, case)
+
+    assert session["ran"] == [path]
+    assert (f"\nCommand: {path}\n" in session["output"]) is echoed, session["output"]
 
 
 def test_the_legacy_adapter_undoes_its_stubs(workspace: Workspace) -> None:

@@ -329,11 +329,12 @@ Interactive mode has both golden cases and pseudo-terminal tests. The golden cas
 of `test_interactive.py` describes their format: a case gives the configuration, the arguments
 after `lcli -i`, the input lines, the answers to the chooser of `/`, what configured commands
 print or their exit codes, and texts to complete with Tab. It expects the final context, the
-configured commands that ran, the command lines that ran through the shell, what the chooser
-offered, the completions, how often the screen was cleared, and fragments of the transcript that
-must appear in order. In `adapters/legacy.py`, `run_session()` runs lcli's `LcliPrompt`
-in-process, with stubs instead of the shell, the screen clearing and the full-screen chooser.
-`test_interactive_pty.py` runs a few sessions of the real `lcli -i` on a pseudo-terminal.
+configured commands that ran, the command lines that ran through the shell (compared by their
+shell words, as render cases compare commands), what the chooser offered, the completions, how
+often the screen was cleared, and fragments of the transcript that must appear in order. In
+`adapters/legacy.py`, `run_session()` runs lcli's `LcliPrompt` in-process, with stubs instead of
+the shell, the screen clearing and the full-screen chooser. `test_interactive_pty.py` runs a few
+sessions of the real `lcli -i` on a pseudo-terminal.
 
 ### PENDING and the inventory check
 
@@ -368,7 +369,8 @@ as the blanks in a command line or debug output, and what only the old framework
 with the deliberate change that replaces it. A defect that contradicts a documented feature isn't
 pinned either: a test asserts the documented behavior and is marked
 `xfail(strict=True, reason="Finding: ...")` for the implementations that have the defect, as in
-`test_rendering.py`. A golden case that would show such a defect leaves that behavior out.
+`test_rendering.py` and `test_interactive.py`. A golden case that would show such a defect leaves
+that behavior out.
 
 ## Coverage floor
 
