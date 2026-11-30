@@ -149,46 +149,45 @@ def test_lcli_logs_its_start_at_the_level_that_its_flags_set(
     assert ("start" in log.read_text("utf-8")) is logged
 
 
-# Gap: flex-cli takes its own options, and unambiguous abbreviations of them, from
-# anywhere on the command line, so the handler never receives them: --version or -h
-# after the arguments of a proxied command prints flex-cli's version or help instead
-# of running the command. ADR-0009 doesn't list this (see F-35 and F-43).
-@pytest.mark.parametrize(
-    ("option", "same_as"),
-    [("--version", "--version"), ("--ver", "--version"), ("-h", "--help")],
+# Every container proxy runs flex-cli -handler flex/bash/proxy ... "$@"
+# (src/flex_framework/shell/bash_proxy_symlink), so the arguments of the proxied
+# command go through flex-cli's own option parser. It takes --version, -h and
+# unambiguous abbreviations of its options from anywhere on the command line, and an
+# abbreviation of two options, such as -c for -cwd and -cex, is a usage error, so the
+# command never receives them. F-43 says that the arguments are passed literally.
+@pytest.mark.feature("F-35", "F-43")
+@pytest.mark.xfail(
+    strict=True,
+    reason="Finding: flex-cli consumes option-like proxy arguments, contradicting F-43",
 )
-def test_flex_cli_takes_its_options_also_after_the_arguments_of_the_handler(
-    workspace: Workspace, cli: Cli, option: str, same_as: str
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        pytest.param(["index.php", "--version"], id="version"),
+        pytest.param(["index.php", "--ver"], id="abbreviation"),
+        pytest.param(["index.php", "-h"], id="help"),
+        pytest.param(["-c", "user.name=me", "commit"], id="ambiguous-abbreviation"),
+        pytest.param(["--version", "-h", "-c", "x"], id="several"),
+    ],
+)
+def test_the_proxy_passes_option_like_arguments_to_the_executable(
+    workspace: Workspace, cli: Cli, arguments: list[str]
 ) -> None:
-    php = workspace.fake_executable("php")
-
-    result = cli(
-        "flex-cli", "-handler", "flex/bash/proxy", "-cex", php, "index.php", option
-    )
-
-    assert result == cli("flex-cli", same_as)
-    assert workspace.calls() == []
-
-
-# Gap: an abbreviation of two options of flex-cli, such as -c for -cwd and -cex, is a
-# usage error wherever it appears, so a proxied command can't receive it (for example
-# git -c name=value). ADR-0009 doesn't list this (see F-35 and F-43).
-def test_an_ambiguous_abbreviation_after_the_arguments_of_the_handler_is_an_error(
-    workspace: Workspace, cli: Cli
-) -> None:
-    git = workspace.fake_executable("git")
+    tool = workspace.fake_executable("tool")
+    project = workspace.work / "project"
+    project.mkdir()
 
     result = cli(
         "flex-cli",
         "-handler",
         "flex/bash/proxy",
+        "-cwd",
+        project,
         "-cex",
-        git,
-        "-c",
-        "user.name=me",
-        "commit",
+        tool,
+        *arguments,
     )
 
-    assert result.returncode == 2
-    assert "ambiguous option: -c" in result.stderr
-    assert workspace.calls() == []
+    calls = [(call["name"], call["argv"], call["cwd"]) for call in workspace.calls()]
+    assert result.returncode == 0, result.output
+    assert calls == [("tool", arguments, str(project))]
