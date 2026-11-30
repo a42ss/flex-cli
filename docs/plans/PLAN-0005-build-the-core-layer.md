@@ -1,10 +1,10 @@
 ---
 id: PLAN-0005
 title: Build the core layer
-status: approved
+status: done
 owner: georgebabarus
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 adrs: [ADR-0005, ADR-0006, ADR-0007, ADR-0008]
 depends_on: [PLAN-0004]
 approval:
@@ -228,7 +228,7 @@ Implement [ADR-0006](../architecture/decisions/ADR-0006-safe-process-execution.m
 ### PLAN-0005-T05: Guard the new layers against import-time side effects
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0005-T02, PLAN-0005-T04]
 agent: implementer
 ```
