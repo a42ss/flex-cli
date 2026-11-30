@@ -127,6 +127,11 @@ to determine whether any historical finding remains open.
 
 - Format with `make format` (Black at 88 columns and isort with `--profile=black` default spacing).
 - Type-hint new and changed functions and keep mypy clean.
+- In the layers (`flex_cli.core`, `commands`, `plugins`, `shell` and `ui`), import other
+  `flex_cli` modules relatively (`from .paths import ensure_dir`). mypy names the files
+  below `src/` `src.flex_cli...`, so it types the names of an absolute `flex_cli` import
+  as `Any`, out of reach of its strict checks. `src/tests/unit/core/test_layer_rules.py`
+  enforces this; tests keep their absolute imports.
 - Framework errors derive from `flex_framework.exceptions.FlexException` (with `error_code` and
   `exit_code`); `lcli` errors derive from `lcli.exceptions.LcliException`.
 - Dependency injection uses pinject constructor injection with `@pinject.annotate_arg(...)`
