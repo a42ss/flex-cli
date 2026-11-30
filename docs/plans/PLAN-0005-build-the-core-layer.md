@@ -190,7 +190,7 @@ agent: implementer
 ### PLAN-0005-T04: Add the process runner
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0005-T03]
 agent: implementer
 ```
