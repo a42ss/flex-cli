@@ -54,14 +54,19 @@ class ConfigurationError(FlexCliError):
 
 
 class NotTrustedError(FlexCliError):
-    """Python code lives in a directory that isn't trusted (ADR-0010 rule 9)."""
+    """Python code lives in a directory that isn't trusted (ADR-0010 rule 9).
+
+    The hint is the command that trusts the directory, ready to paste into a shell.
+    """
 
     exit_code = 2
 
     def __init__(self, directory: Path, message: str | None = None) -> None:
+        from .process import quote  # Not at the top: process imports this module.
+
         if message is None:
             message = f"{directory} is not trusted"
-        super().__init__(message, hint=f"flex-cli trust {directory}")
+        super().__init__(message, hint=f"flex-cli trust {quote(str(directory))}")
         self.directory = directory
 
 

