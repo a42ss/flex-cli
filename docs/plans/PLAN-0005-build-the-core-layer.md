@@ -121,7 +121,7 @@ agent: implementer
 ### PLAN-0005-T02: Compute every location in flex_cli.core.paths
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0005-T01]
 agent: implementer
 ```

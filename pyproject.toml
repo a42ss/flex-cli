@@ -35,6 +35,7 @@ dependencies = [
     "pyfiglet>=1.0,<2.0",
     "blessings>=1.7,<2.0",
     "python-dotenv>=1.0,<2.0",
+    "platformdirs>=4,<5",
 ]
 
 [project.optional-dependencies]
