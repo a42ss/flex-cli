@@ -114,7 +114,7 @@ agent: implementer
 ### PLAN-0006-T02: Discover configuration directories and files
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0006-T01]
 agent: implementer
 ```
