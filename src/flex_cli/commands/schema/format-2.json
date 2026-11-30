@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "flex-cli configuration, format 2",
+  "description": "A configuration file with version: 2 (ADR-0011). A file may define a command partly, such as one parameter default, because the layers merge before commands are built (ADR-0010 rule 4): no key is required but version, and a key set to null, which removes the key, is left out before validation. The merged commands are checked against their kinds when the command tree is built.",
+  "$comment": "errorMessage, as in ajv-errors, is the message that flex-cli reports when the pattern or not keyword of the same schema fails.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "description": "The format version.",
+      "const": 2
+    },
+    "root": {
+      "description": "Root files of project directories only: true stops the project walk (ADR-0010 rule 2).",
+      "type": "boolean"
+    },
+    "include": {
+      "description": "Root files only: the configuration directories to include, relative to the file's directory, with ~ expanded (ADR-0010 rule 3).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "settings": {
+      "description": "Typed settings (ADR-0010 rule 12). Unknown settings are warnings, so the settings are checked when they are read.",
+      "type": "object"
+    },
+    "variables": {
+      "$ref": "#/$defs/variables"
+    },
+    "aliases": {
+      "$ref": "#/$defs/aliases"
+    },
+    "commands": {
+      "$ref": "#/$defs/commands"
+    }
+  },
+  "required": ["version"],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "description": "The name of a command, an alias or a parameter.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+      "errorMessage": "must start with a letter or a digit and contain only letters, digits, '_', '.' and '-'"
+    },
+    "unreserved": {
+      "description": "A key that flex-cli doesn't reserve for itself.",
+      "not": {
+        "pattern": "^_"
+      },
+      "errorMessage": "must not start with '_', which flex-cli reserves for itself"
+    },
+    "text": {
+      "type": "string"
+    },
+    "template": {
+      "description": "A template: {{ name }} placeholders are replaced by values (ADR-0011 rule 7).",
+      "type": "string"
+    },
+    "commandLine": {
+      "description": "A command line: a template that is split with POSIX shell rules after rendering (ADR-0011 rules 7 and 9).",
+      "type": "string",
+      "minLength": 1
+    },
+    "argv": {
+      "description": "An argument vector; each item is a template.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/template"
+      }
+    },
+    "envName": {
+      "description": "The name of an environment variable.",
+      "type": "string",
+      "pattern": "^[^=]+$",
+      "errorMessage": "must be the name of an environment variable, without '='"
+    },
+    "scalar": {
+      "type": ["string", "number", "boolean"]
+    },
+    "variables": {
+      "description": "Template variables, name: value, for the commands below.",
+      "type": "object"
+    },
+    "aliases": {
+      "description": "Shortcuts: name: \"<command line>\", or a mapping with to and description (ADR-0011 rule 9).",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/alias"
+      }
+    },
+    "alias": {
+      "title": "an alias",
+      "type": ["string", "object"],
+      "minLength": 1,
+      "properties": {
+        "to": {
+          "$ref": "#/$defs/commandLine"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "commands": {
+      "description": "The command tree: name: command.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/command"
+      }
+    },
+    "command": {
+      "description": "A command (ADR-0011 rule 4). The keys of the built-in kinds are checked here, those of a kind that a plugin adds with the plugin's schema. A command without kind may set the keys of any kind, because another file may give its kind; with commands, it is a group.",
+      "type": "object",
+      "$ref": "#/$defs/commonKeys",
+      "if": {
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "enum": ["group", "exec", "shell", "python", "sequence", "alias"]
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/builtinKeys",
+        "allOf": [
+          {
+            "if": {"properties": {"kind": {"const": "group"}}},
+            "then": {"$ref": "#/$defs/groupCommand"}
+          },
+          {
+            "if": {"properties": {"kind": {"const": "exec"}}},
+            "then": {"$ref": "#/$defs/execCommand"}
+          },
+          {
+            "if": {"properties": {"kind": {"const": "shell"}}},
+            "then": {"$ref": "#/$defs/shellCommand"}
+          },
+          {
+            "if": {"properties": {"kind": {"const": "python"}}},
+            "then": {"$ref": "#/$defs/pythonCommand"}
+          },
+          {
+            "if": {"properties": {"kind": {"const": "sequence"}}},
+            "then": {"$ref": "#/$defs/sequenceCommand"}
+          },
+          {
+            "if": {"properties": {"kind": {"const": "alias"}}},
+            "then": {"$ref": "#/$defs/aliasCommand"}
+          }
+        ]
+      },
+      "else": {
+        "if": {
+          "required": ["kind"]
+        },
+        "then": {
+          "$ref": "#/$defs/openCommand"
+        },
+        "else": {
+          "$ref": "#/$defs/builtinKeys",
+          "if": {
+            "required": ["commands"]
+          },
+          "then": {
+            "$ref": "#/$defs/groupCommand"
+          },
+          "else": {
+            "$ref": "#/$defs/openCommand"
+          }
+        }
+      }
+    },
+    "commonKeys": {
+      "description": "The keys of every kind, and those of the runnable kinds (all but group).",
+      "properties": {
+        "kind": {
+          "description": "group, exec, shell, python, sequence, alias or a kind that a plugin adds. Defaults to group when commands is present; otherwise required.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "One-line summary used in listings and completion.",
+          "$ref": "#/$defs/text"
+        },
+        "help": {
+          "description": "Longer help text.",
+          "$ref": "#/$defs/text"
+        },
+        "hidden": {
+          "description": "Not listed in help or completion, but still runnable.",
+          "type": "boolean"
+        },
+        "variables": {
+          "$ref": "#/$defs/variables"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "cwd": {
+          "description": "Working directory, a template; relative paths resolve against the cwd of the invocation.",
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "description": "Environment variables to set, as templates.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/envName"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/template"
+          }
+        },
+        "output": {
+          "description": "stream (the default), lines or json (ADR-0011 rule 12).",
+          "enum": ["stream", "lines", "json"]
+        },
+        "echo": {
+          "description": "Whether interactive mode prints Command: ... first; default true.",
+          "type": "boolean"
+        }
+      }
+    },
+    "builtinKeys": {
+      "description": "The keys of particular built-in kinds.",
+      "properties": {
+        "commands": {
+          "description": "group: child commands.",
+          "$ref": "#/$defs/commands"
+        },
+        "base": {
+          "description": "group: argument vector of an external command that the group wraps.",
+          "$ref": "#/$defs/argv"
+        },
+        "info": {
+          "description": "group: command line whose lines output the interactive prompt shows in this context.",
+          "$ref": "#/$defs/commandLine"
+        },
+        "run": {
+          "description": "exec: argument vector; each item is a template.",
+          "$ref": "#/$defs/argv"
+        },
+        "script": {
+          "description": "shell: shell snippet, a template.",
+          "$ref": "#/$defs/template"
+        },
+        "shell": {
+          "description": "shell: interpreter, default sh.",
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "description": "python: package.module:attribute.",
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+          "errorMessage": "must be package.module:attribute"
+        },
+        "steps": {
+          "description": "sequence: command lines run in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/commandLine"
+          }
+        },
+        "continue_on_error": {
+          "description": "sequence: run the remaining steps after a failure; default false.",
+          "type": "boolean"
+        },
+        "to": {
+          "description": "alias: the command line the alias stands for.",
+          "$ref": "#/$defs/commandLine"
+        }
+      }
+    },
+    "groupCommand": {
+      "title": "a group",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "commands": true,
+        "base": true,
+        "info": true
+      },
+      "additionalProperties": false
+    },
+    "execCommand": {
+      "title": "an exec command",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "params": true,
+        "cwd": true,
+        "env": true,
+        "output": true,
+        "echo": true,
+        "run": true
+      },
+      "additionalProperties": false
+    },
+    "shellCommand": {
+      "title": "a shell command",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "params": {
+          "$ref": "#/$defs/textRenderParams"
+        },
+        "cwd": true,
+        "env": true,
+        "output": true,
+        "echo": true,
+        "script": true,
+        "shell": true
+      },
+      "additionalProperties": false
+    },
+    "pythonCommand": {
+      "title": "a python command",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "params": {
+          "$ref": "#/$defs/textRenderParams"
+        },
+        "cwd": true,
+        "env": true,
+        "output": true,
+        "echo": true,
+        "target": true
+      },
+      "additionalProperties": false
+    },
+    "sequenceCommand": {
+      "title": "a sequence",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "params": {
+          "$ref": "#/$defs/textRenderParams"
+        },
+        "cwd": true,
+        "env": true,
+        "output": true,
+        "echo": true,
+        "steps": true,
+        "continue_on_error": true
+      },
+      "additionalProperties": false
+    },
+    "aliasCommand": {
+      "title": "an alias",
+      "properties": {
+        "kind": true,
+        "description": true,
+        "help": true,
+        "hidden": true,
+        "variables": true,
+        "params": {
+          "$ref": "#/$defs/textRenderParams"
+        },
+        "cwd": true,
+        "env": true,
+        "output": true,
+        "echo": true,
+        "to": true
+      },
+      "additionalProperties": false
+    },
+    "openCommand": {
+      "description": "A command whose other keys are checked once the layers are merged: one of a kind that a plugin adds, or one without kind.",
+      "propertyNames": {
+        "$ref": "#/$defs/unreserved"
+      }
+    },
+    "params": {
+      "description": "Parameters (ADR-0011 rule 6): name: parameter, in declaration order.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/param"
+      }
+    },
+    "textRenderParams": {
+      "description": "The parameters of a kind other than exec, whose render is one template.",
+      "additionalProperties": {
+        "properties": {
+          "render": {
+            "not": {
+              "type": "array"
+            },
+            "errorMessage": "must be one template: only exec commands take a list of templates"
+          }
+        }
+      }
+    },
+    "param": {
+      "title": "a parameter",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "string (the default), integer, number, boolean, choice, path or secret.",
+          "enum": ["string", "integer", "number", "boolean", "choice", "path", "secret"]
+        },
+        "positional": {
+          "description": "true for a positional argument, in declaration order; default: an option --<name>.",
+          "type": "boolean"
+        },
+        "short": {
+          "description": "One letter, accepted as -<letter>.",
+          "type": "string",
+          "pattern": "^[A-Za-z]$",
+          "errorMessage": "must be one letter"
+        },
+        "description": {
+          "description": "Help text.",
+          "$ref": "#/$defs/text"
+        },
+        "prompt": {
+          "description": "Prompt text; defaults to the description, then the name.",
+          "$ref": "#/$defs/text"
+        },
+        "required": {
+          "description": "Default false.",
+          "type": "boolean"
+        },
+        "default": {
+          "description": "Default value; a string is a template. A list of values for multiple.",
+          "type": ["string", "number", "boolean", "array"],
+          "items": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "choices": {
+          "description": "Allowed or suggested values: values, or mappings with value and label. With type: choice only these values are accepted.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "choices_from": {
+          "$ref": "#/$defs/choicesFrom"
+        },
+        "env": {
+          "description": "Environment variable that supplies the value.",
+          "$ref": "#/$defs/envName"
+        },
+        "remember": {
+          "description": "Pre-fill the last value used in this project; never applies to secret.",
+          "type": "boolean"
+        },
+        "multiple": {
+          "description": "Accept several values.",
+          "type": "boolean"
+        },
+        "render": {
+          "description": "How the value is passed to the target when no placeholder uses it: a template with {{ value }}, or a list of templates for exec.",
+          "type": ["string", "array"],
+          "items": {
+            "$ref": "#/$defs/template"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "choice": {
+      "title": "a choice",
+      "type": ["string", "number", "boolean", "object"],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "choicesFrom": {
+      "description": "Dynamic choices: {command: \"<command line>\", strip: \"<characters>\"} runs the command without a shell and uses each non-empty output line, stripped of the given characters; {provider: <name>, ...} asks a plugin's choice provider.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/commandLine"
+        },
+        "strip": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "required": ["provider"]
+      },
+      "then": {
+        "properties": {
+          "command": {
+            "not": {},
+            "errorMessage": "can't be used together with provider"
+          }
+        },
+        "propertyNames": {
+          "$ref": "#/$defs/unreserved"
+        }
+      },
+      "else": {
+        "properties": {
+          "command": true,
+          "strip": true
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

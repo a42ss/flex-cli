@@ -8,6 +8,7 @@ from flex_cli.core.errors import (
     CommandFailed,
     CommandNotFound,
     ConfigurationError,
+    ConfigurationErrors,
     FlexCliError,
     Interrupted,
     NotTrustedError,
@@ -27,6 +28,13 @@ EXIT_CODES = [
         ConfigurationError("unknown kind", file=CONFIG_FILE, line=3, key_path="a.kind"),
         2,
         id="ConfigurationError",
+    ),
+    pytest.param(
+        ConfigurationErrors(
+            [ConfigurationError("unknown kind", file=CONFIG_FILE, line=3)]
+        ),
+        2,
+        id="ConfigurationErrors",
     ),
     pytest.param(NotTrustedError(PROJECT), 2, id="NotTrustedError"),
     pytest.param(CommandFailed(3), 3, id="CommandFailed"),
@@ -103,6 +111,34 @@ def test_configuration_error_without_a_key_path_names_the_file_and_line() -> Non
         "project/.flex-cli/config/commands.yaml:4: mapping values aren't allowed here"
     )
     assert error.key_path is None
+
+
+def test_configuration_errors_report_every_error_one_per_line() -> None:
+    first = ConfigurationError(
+        "must be a list", file=CONFIG_FILE, line=4, key_path="commands.up.run"
+    )
+    second = ConfigurationError(
+        "unknown key 'descripton'",
+        file=CONFIG_FILE,
+        line=9,
+        key_path="commands.down",
+        hint="Did you mean 'description'?",
+    )
+
+    error = ConfigurationErrors([first, second])
+
+    assert error.errors == (first, second)
+    assert str(error) == (
+        "project/.flex-cli/config/commands.yaml:4: commands.up.run: must be a list\n"
+        "project/.flex-cli/config/commands.yaml:9: commands.down: "
+        "unknown key 'descripton'"
+    )
+    assert error.hint is None
+
+
+def test_configuration_errors_need_an_error() -> None:
+    with pytest.raises(ValueError, match="at least one error"):
+        ConfigurationErrors([])
 
 
 def test_not_trusted_error_hints_at_trusting_the_directory() -> None:

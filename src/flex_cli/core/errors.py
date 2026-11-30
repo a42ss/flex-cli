@@ -3,12 +3,13 @@
 | Exit code | Error |
 | --- | --- |
 | 1 | `FlexCliError`, and any unexpected error |
-| 2 | `UsageError`, `ConfigurationError`, `NotTrustedError` |
+| 2 | `UsageError`, `ConfigurationError`, `ConfigurationErrors`, `NotTrustedError` |
 | the child's code | `CommandFailed` |
 | 127 | `CommandNotFound` |
 | 130 | `Interrupted`, and `KeyboardInterrupt` |
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 
 
@@ -51,6 +52,23 @@ class ConfigurationError(FlexCliError):
         self.file = file
         self.line = line
         self.key_path = key_path
+
+
+class ConfigurationErrors(FlexCliError):
+    """Several `ConfigurationError`s reported together, such as every error of a file.
+
+    `errors` holds them in the order given, each with its own location and hint, and
+    `str()` gives one per line. It isn't a `ConfigurationError` itself, because it has
+    no single location: handle both to collect every error (ADR-0010 rule 5).
+    """
+
+    exit_code = 2
+
+    def __init__(self, errors: Sequence[ConfigurationError]) -> None:
+        if not errors:
+            raise ValueError("ConfigurationErrors needs at least one error")
+        super().__init__("\n".join(str(error) for error in errors))
+        self.errors = tuple(errors)
 
 
 class NotTrustedError(FlexCliError):

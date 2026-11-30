@@ -193,7 +193,7 @@ agent: implementer
 ### PLAN-0006-T05: Define the command model and configuration format 2
 
 ```yaml
-status: todo
+status: done
 depends_on: [PLAN-0006-T01]
 agent: implementer
 ```

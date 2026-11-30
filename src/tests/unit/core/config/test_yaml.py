@@ -13,6 +13,7 @@ from flex_cli.core.config.yaml import (
     ConfigurationWarning,
     KeyPath,
     Position,
+    format_key_path,
     load_yaml,
 )
 from flex_cli.core.errors import ConfigurationError
@@ -748,3 +749,64 @@ def test_a_billion_laughs_document_is_an_error(tmp_path: Path) -> None:
 def test_a_file_that_cannot_be_read_raises_os_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_yaml(tmp_path / "missing.yaml")
+
+
+# Key paths as text
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        pytest.param((), "", id="top-level"),
+        pytest.param(("version",), "version", id="one-key"),
+        pytest.param(("commands", "up", "run", 0), "commands.up.run[0]", id="nested"),
+        pytest.param(("steps", 2, 0), "steps[2][0]", id="list-in-a-list"),
+        pytest.param((0, "name"), "[0].name", id="starts-with-an-index"),
+        pytest.param(
+            ("commands", "web-1_x", "café"), "commands.web-1_x.café", id="plain-keys"
+        ),
+        pytest.param(
+            ("commands", "docker.compose", "run"),
+            'commands["docker.compose"].run',
+            id="key-with-a-dot",
+        ),
+        pytest.param(("a.b", "c"), '["a.b"].c', id="starts-with-a-quoted-key"),
+        pytest.param(("variables", "my var"), 'variables["my var"]', id="space"),
+        pytest.param(("variables", ""), 'variables[""]', id="empty-key"),
+        pytest.param(("x", "a[0]"), 'x["a[0]"]', id="brackets"),
+        pytest.param(("x", 'say "hi"'), 'x["say \\"hi\\""]', id="quotes"),
+        pytest.param(("x", "back\\slash"), 'x["back\\\\slash"]', id="backslash"),
+        pytest.param(("x", "two\nlines"), 'x["two\\nlines"]', id="newline"),
+        pytest.param(("x", "a\u2028b"), 'x["a\\u2028b"]', id="not-printable"),
+        pytest.param(("on", True), "on[true]", id="boolean-key"),
+        pytest.param((False,), "[false]", id="false-key"),
+        pytest.param(("x", None), "x[null]", id="null-key"),
+        pytest.param(("ports", 8080), "ports[8080]", id="integer-key"),
+        pytest.param(("x", 1.5), "x[1.5]", id="float-key"),
+        pytest.param(("x", datetime.date(2024, 1, 31)), "x[2024-01-31]", id="date"),
+    ],
+)
+def test_format_key_path(path: KeyPath, text: str) -> None:
+    assert format_key_path(path) == text
+
+
+def test_a_key_path_from_a_document_formats_as_it_is_written(tmp_path: Path) -> None:
+    path = write_yaml(
+        tmp_path,
+        """\
+        commands:
+          docker.compose:
+            run: [docker, compose]
+        """,
+    )
+
+    paths = [format_key_path(key_path) for key_path in load_yaml(path).positions]
+
+    assert paths == [
+        "",
+        "commands",
+        'commands["docker.compose"]',
+        'commands["docker.compose"].run',
+        'commands["docker.compose"].run[0]',
+        'commands["docker.compose"].run[1]',
+    ]

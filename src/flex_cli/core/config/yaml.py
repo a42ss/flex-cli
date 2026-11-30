@@ -8,6 +8,7 @@ steps can name the file and line of a value in errors and provenance (ADR-0010
 rules 4 and 5).
 """
 
+import json
 import re
 from collections.abc import Hashable, Mapping
 from dataclasses import KW_ONLY, dataclass
@@ -27,6 +28,7 @@ Each element is a mapping key or a list index: `("commands", "up", "run", 0)` is
 first item of the list under `commands:`, `up:` and `run:`, and `()` is the top
 level. Keys are the values that YAML gives them, so `on:` gives `True` and `8080:`
 gives `8080`; the value that holds the next element tells a key from an index.
+`format_key_path` writes a key path as messages show it, `commands.up.run[0]`.
 """
 
 MAX_ALIASED_VALUES = 100_000
@@ -43,6 +45,8 @@ _MERGE = "tag:yaml.org,2002:merge"  # The key `<<`.
 _VALUE = "tag:yaml.org,2002:value"  # The key `=`, which yaml.safe_load reads as text.
 # The line breaks that PyYAML counts in its line numbers.
 _LINE_BREAK = re.compile("\r\n|[\n\r\x85\u2028\u2029]")
+# A key that format_key_path writes as it is, after a dot.
+_PLAIN_KEY = re.compile(r'[^\s.\[\]"\\]+')
 
 
 class Position(NamedTuple):
@@ -133,6 +137,31 @@ def load_yaml(path: Path) -> YamlDocument:
     finally:
         if loader is not None:
             loader.dispose()
+
+
+def format_key_path(path: KeyPath) -> str:
+    """Write a key path as errors and provenance show it: `commands.up.run[0]`.
+
+    String keys are joined with dots and list indices are written in brackets. A key
+    that is empty, isn't printable, or contains whitespace, a dot, a bracket, `"` or
+    a backslash is written in brackets as a JSON string: `commands["docker.compose"]`.
+    A key that isn't a string is written in brackets as YAML writes it, such as
+    `[true]`, `[null]` or `[2024-01-31]`; an integer key reads like a list index. The
+    top level `()` is the empty string.
+    """
+    parts: list[str] = []
+    for element in path:
+        if isinstance(element, str):
+            if element.isprintable() and _PLAIN_KEY.fullmatch(element):
+                parts.append(f".{element}" if parts else element)
+            else:
+                quoted = json.dumps(element, ensure_ascii=not element.isprintable())
+                parts.append(f"[{quoted}]")
+        elif isinstance(element, bool) or element is None:
+            parts.append(f"[{json.dumps(element)}]")
+        else:
+            parts.append(f"[{element}]")
+    return "".join(parts)
 
 
 class _Builder:
