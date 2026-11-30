@@ -100,6 +100,12 @@ def test_paths_are_immutable(home: Path) -> None:
         paths.cwd = home / "elsewhere"  # type: ignore[misc]
 
 
+@pytest.mark.parametrize("cwd", [".", "repo/service"])
+def test_a_relative_cwd_is_rejected(home: Path, cwd: str) -> None:
+    with pytest.raises(ValueError, match="^cwd must be an absolute path"):
+        resolve_paths({"HOME": str(home)}, Path(cwd))
+
+
 @pytest.mark.parametrize("xdg", ["set", "unset"])
 def test_resolve_paths_creates_no_file_or_directory(tmp_path: Path, xdg: str) -> None:
     home = tmp_path / "home"
