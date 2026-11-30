@@ -28,6 +28,6 @@ answers:
   version: "1.2"
 extra_args: ["-", "--force", "now"]
 expect:
-  command: " ./deploy release --version 1.2 --force now"
+  command: ./deploy release --version 1.2 --force now
   cwd: .
   prompts: [version]

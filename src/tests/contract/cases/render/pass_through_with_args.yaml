@@ -27,6 +27,6 @@ answers:
   version: "1.2"
 extra_args: ["--args", "now --tag stable"]
 expect:
-  command: " ./deploy release --version 1.2 now --tag stable"
+  command: ./deploy release --version 1.2 now --tag stable
   cwd: .
   prompts: [version]

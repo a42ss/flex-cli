@@ -168,6 +168,7 @@ uv run pytest src/tests/contract -q
 | `test_inventory.py` | The inventory check |
 | `adapters/` | `ADAPTERS`, the implementations that golden cases run against, and `expectations()` |
 | `adapters/legacy.py` | The adapter for today's code |
+| `shell_words.py` | `shell_words()`, which splits a shell command line into words where `/bin/sh` does, for comparing command lines |
 | `cases/tree/*.yaml` | Golden cases: configuration files in, neutral command tree out |
 | `cases/render/*.yaml` | Golden cases: command, variables and answers in, shell command out |
 | `cases/interactive/*.yaml` | Golden cases: input lines in, commands run and output out |
@@ -283,13 +284,17 @@ lcli's `App` in-process from such files and restores the global state that lcli 
 
 Render cases (`cases/render/`, run by `test_rendering.py`, whose docstring describes the format)
 give `config`, the project's command file, the `command` path, the `answers` to the parameters
-that are prompted for, `cli_values` given as `--<name> <value>`, and `extra_args` such as
-`["-", "now"]`. They expect the `command` string passed to `/bin/sh -c`, its `cwd` relative to
-`work/`, and the parameters that were prompted for (`prompts`). In `adapters/legacy.py`,
-`render()` runs the command through Fire in-process: the prompts answer from the case, and
-`subprocess.Popen` records the call instead of starting a process. `test_command_line.py` runs
-the real `lcli` with fake executables, on a pseudo-terminal when a test answers a prompt or
-interrupts a command.
+that are prompted for, `cli_values` given as `--<name> <value>`, `extra_args` such as
+`["-", "now"]`, and `choices_output`, what the `choices_cmd` of a parameter prints. They expect
+the `command` string passed to `/bin/sh -c`, its `cwd` relative to `work/`, the parameters that
+were prompted for (`prompts`), the choices that each prompt offered (`offered`), and the
+commands that listed choices (`choices_commands`). Commands are compared by their shell words
+(`shell_words.py`): the blanks between words don't change what `/bin/sh` runs, so cases don't
+pin them, but quotes and escapes do. In `adapters/legacy.py`, `render()` runs the command
+through Fire in-process: the prompts answer from the case and record what their completer
+offers, a `choices_cmd` is recorded instead of run, and `subprocess.Popen` records the call
+instead of starting a process. `test_command_line.py` runs the real `lcli` with fake
+executables, on a pseudo-terminal when a test answers a prompt or interrupts a command.
 
 ### Pseudo-terminal sessions
 
@@ -324,11 +329,12 @@ Interactive mode has both golden cases and pseudo-terminal tests. The golden cas
 of `test_interactive.py` describes their format: a case gives the configuration, the arguments
 after `lcli -i`, the input lines, the answers to the chooser of `/`, what configured commands
 print or their exit codes, and texts to complete with Tab. It expects the final context, the
-configured commands that ran, the command lines that ran through the shell, what the chooser
-offered, the completions, how often the screen was cleared, and fragments of the transcript that
-must appear in order. In `adapters/legacy.py`, `run_session()` runs lcli's `LcliPrompt`
-in-process, with stubs instead of the shell, the screen clearing and the full-screen chooser.
-`test_interactive_pty.py` runs a few sessions of the real `lcli -i` on a pseudo-terminal.
+configured commands that ran, the command lines that ran through the shell (compared by their
+shell words, as render cases compare commands), what the chooser offered, the completions, how
+often the screen was cleared, and fragments of the transcript that must appear in order. In
+`adapters/legacy.py`, `run_session()` runs lcli's `LcliPrompt` in-process, with stubs instead of
+the shell, the screen clearing and the full-screen chooser. `test_interactive_pty.py` runs a few
+sessions of the real `lcli -i` on a pseudo-terminal.
 
 ### PENDING and the inventory check
 
@@ -357,6 +363,14 @@ target precisely, a separate test asserts it in advance and is marked
 `@pytest.mark.xfail(strict=True, reason="C-NN: ...")`; the task that implements the change removes
 the mark. Any other behavior change is a regression: the task blocks instead of updating the test
 (AGENTS.md, rule 3).
+
+Contract tests pin documented, user-visible behavior. They don't pin incidental artifacts, such
+as the blanks in a command line or debug output, and what only the old framework does is marked
+with the deliberate change that replaces it. A defect that contradicts a documented feature isn't
+pinned either: a test asserts the documented behavior and is marked
+`xfail(strict=True, reason="Finding: ...")` for the implementations that have the defect, as in
+`test_rendering.py` and `test_interactive.py`. A golden case that would show such a defect leaves
+that behavior out.
 
 ## Coverage floor
 

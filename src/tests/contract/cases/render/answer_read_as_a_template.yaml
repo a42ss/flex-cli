@@ -30,9 +30,9 @@ command: deploy commit
 answers:
   message: Release $environment
 expect:
-  command: " ./deploy commit -m Release staging"
+  command: ./deploy commit -m Release staging
   cwd: .
   prompts: [message]
 expect_after:
   C-07:
-    command: " ./deploy commit -m 'Release $environment'"
+    command: "./deploy commit -m 'Release $environment'"

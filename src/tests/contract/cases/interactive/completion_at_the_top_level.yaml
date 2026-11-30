@@ -1,6 +1,8 @@
 # Tab at the top level completes the commands of the interactive shell and the
-# top-level commands (F-33). After "/ ", it completes the commands below the typed
-# path, starting at the top level, and prints them unfiltered first.
+# top-level commands (F-33). After "/ ", it completes the commands below the path typed
+# so far, which starts at the top level. Completing a partial name there, such as
+# "/ de", offers nothing today: a defect, so a Finding test in test_interactive.py
+# asserts it instead of this case.
 # Changes with C-17: completion shows descriptions, options and parameter values.
 features: [F-33]
 config: |
@@ -51,12 +53,14 @@ config: |
                   args:
                     command: ./lint check
 input: []
-complete: ["", de, re, "/ ", "/ de", "/ deploy ", "/ tools "]
+complete: ["", de, re, "/ ", "/ deploy ", "/ tools "]
 expect:
   context: ""
   ran: []
   fallback: []
   completions:
+    # Changes with C-17: the commands of the interactive shell are the do_ methods
+    # of cmd.Cmd today (EOF, change_command, ...); prompt_toolkit replaces cmd.Cmd.
     "":
       - EOF
       - change_command
@@ -70,15 +74,11 @@ expect:
       - reset_command
       - tools
     de: [deploy]
+    # Changes with C-17, as "".
     re: [remove_one_level_command, reset_command]
     "/ ": [deploy, helper, tools]
-    "/ de": []
     "/ deploy ": [release, rollback]
     "/ tools ": [lint]
-  output:
-    - |-
-      lcli
-      > ['helper', 'deploy', 'tools']
-      []
-      ['release', 'rollback']
-      ['lint']
+  # Completing prints the candidates through a leftover debug print, which the case
+  # doesn't pin.
+  output: []

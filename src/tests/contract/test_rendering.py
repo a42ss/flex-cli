@@ -9,21 +9,30 @@ Each case in cases/render/*.yaml runs against every adapter. A case has:
   ``lcli``;
 - optionally ``answers``: parameters, by key, mapped to what the user answers when
   prompted for them;
+- optionally ``choices_output``: the commands that list the choices of a parameter
+  (``choices_cmd.cmd``), mapped to what they print;
 - optionally ``cli_values``: option names mapped to values, given on the command line
   as ``--<name> <value>`` after the path;
 - optionally ``extra_args``: the words typed after those, such as ``["-", "now"]`` or
   ``["--args", "now"]``;
 - ``expect``, what the command runs:
-  - ``command``: the string passed to ``/bin/sh -c``, or null when it runs nothing;
+  - ``command``: the string passed to ``/bin/sh -c``, or null when it runs nothing.
+    It is compared by its shell words (shell_words.py): the blanks between words
+    don't matter, the quotes do;
   - ``cwd``: the working directory, relative to work/ (``.`` for work/ itself), or
     null when it runs nothing;
-  - ``prompts`` (default ``[]``): the parameters prompted for, by key, in order.
+  - ``prompts`` (default ``[]``): the parameters prompted for, by key, in order;
+  - ``offered`` (default ``{}``): the parameters whose prompt completes choices
+    (``list`` and ``autocomplete``), by key, mapped to the choices offered, in order;
+  - ``choices_commands`` (default ``[]``): the commands that listed choices, as
+    argument lists, in order. They don't run: ``choices_output`` gives their output.
 
 A failing case prints the actual rendering as YAML. Rendering starts no process:
 the adapter records what would run. See "Golden cases" in
 docs/development/testing.md.
 """
 
+import contextlib
 import copy
 import difflib
 import re
@@ -38,6 +47,7 @@ import yaml
 
 from .adapters import expectations, legacy
 from .harness import Workspace
+from .shell_words import shell_words
 
 pytestmark = pytest.mark.integration
 
@@ -45,7 +55,13 @@ CASES = Path(__file__).resolve().parent / "cases" / "render"
 
 # The results that every case must expect, and the defaults of the others.
 REQUIRED = ("command", "cwd")
-DEFAULTS: dict[str, Any] = {"prompts": []}
+DEFAULTS: dict[str, Any] = {"prompts": [], "offered": {}, "choices_commands": []}
+
+# A defect of lcli 0.3.7 that contradicts F-25.
+SEPARATOR_FINDING = (
+    "Finding: lcli appends a value given as --<name> to the command without a space "
+    "before it, so the value joins the last word of the command, contradicting F-25"
+)
 
 # A command that prompts for a message, for the tests of the legacy adapter.
 COMMIT = """
@@ -125,6 +141,17 @@ def as_yaml(data: object) -> str:
     )
 
 
+def comparable(rendering: Mapping[str, Any]) -> dict[str, Any]:
+    """``rendering`` with its command split into shell words, as the cases compare
+    it. A command that /bin/sh can't split, such as one with a quote that isn't
+    closed, stays text, so that it differs from every split command."""
+    result = dict(rendering)
+    with contextlib.suppress(ValueError):
+        if isinstance(result["command"], str):
+            result["command"] = shell_words(result["command"])
+    return result
+
+
 def check_rendering(rendering: Mapping[str, Any], expected: Mapping[str, Any]) -> None:
     """Fail, printing the actual rendering as YAML, unless it is the expected one."""
     missing = [key for key in REQUIRED if key not in expected]
@@ -134,20 +161,21 @@ def check_rendering(rendering: Mapping[str, Any], expected: Mapping[str, Any]) -
     unknown = [key for key in expected if key not in keys]
     if unknown:
         raise ValueError(f"The case expects unknown results: {', '.join(unknown)}.")
-    want = {key: expected.get(key, DEFAULTS.get(key)) for key in keys}
+    want = comparable({key: expected.get(key, DEFAULTS.get(key)) for key in keys})
+    if isinstance(want["command"], str):
+        raise ValueError(f"/bin/sh can't split expect.command: {want['command']!r}")
     actual = {key: rendering[key] for key in keys}
-    if actual == want:
+    if comparable(actual) == want:
         return
-    actual_text = as_yaml(actual)
     diff = difflib.unified_diff(
         as_yaml(want).splitlines(keepends=True),
-        actual_text.splitlines(keepends=True),
+        as_yaml(comparable(actual)).splitlines(keepends=True),
         "expect",
         "actual",
     )
     pytest.fail(
-        f"The rendering differs from expect:\n{''.join(diff)}\n"
-        f"The actual rendering:\n{actual_text}",
+        "The rendering differs from expect, with commands split into shell words:\n"
+        f"{''.join(diff)}\nThe actual rendering:\n{as_yaml(actual)}",
         pytrace=False,
     )
 
@@ -179,19 +207,89 @@ def test_a_changed_case_fails_and_prints_the_actual_rendering(
 ) -> None:
     case = load_case(CASES / "answer_with_spaces.yaml")
     case["answers"]["message"] = "Fix the tests"
+    expected = expectations(case, adapter)
     rendering = dict(adapter.render(workspace, case))
 
     with pytest.raises(pytest.fail.Exception) as failure:
-        check_rendering(rendering, expectations(case, adapter))
+        check_rendering(rendering, expected)
 
     message = str(failure.value)
-    assert "-command: ' ./deploy commit -m Fix the build'" in message
-    assert "+command: ' ./deploy commit -m Fix the tests'" in message
-    assert yaml.safe_load(message.partition("The actual rendering:\n")[2]) == {
-        "command": " ./deploy commit -m Fix the tests",
-        "cwd": ".",
-        "prompts": ["message"],
+    assert "tests" in rendering["command"]
+    # The diff shows the shell words of the commands.
+    assert "-" + as_yaml({"command": shell_words(expected["command"])}) in message
+    assert "+" + as_yaml({"command": shell_words(rendering["command"])}) in message
+    assert yaml.safe_load(message.partition("The actual rendering:\n")[2]) == rendering
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual"),
+    [
+        pytest.param("./deploy --cost '$5'", "./deploy --cost $5", id="quotes"),
+        pytest.param(
+            "./deploy -m 'Fix the build'", "./deploy -m Fix the build", id="words"
+        ),
+        pytest.param(
+            './deploy --notes="Fix  it"', './deploy --notes="Fix it"', id="blanks"
+        ),
+        pytest.param("./deploy -m its", "./deploy -m it's", id="unclosed-quote"),
+    ],
+)
+def test_a_command_that_differs_in_quoting_fails(expected: str, actual: str) -> None:
+    rendering = {**DEFAULTS, "command": actual, "cwd": "."}
+
+    with pytest.raises(pytest.fail.Exception, match="differs from expect"):
+        check_rendering(rendering, {"command": expected, "cwd": "."})
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual"),
+    [
+        pytest.param(
+            "./deploy release --version 1.2",
+            " ./deploy  release --version 1.2 ",
+            id="spaces",
+        ),
+        pytest.param(
+            "cd backend && ./manage migrate",
+            "cd backend\t&&  ./manage migrate\n",
+            id="tabs-and-newline",
+        ),
+    ],
+)
+def test_a_command_that_differs_only_in_blanks_matches(
+    expected: str, actual: str
+) -> None:
+    rendering = {**DEFAULTS, "command": actual, "cwd": "."}
+
+    check_rendering(rendering, {"command": expected, "cwd": "."})
+
+
+def test_an_expected_command_that_the_shell_cant_split_is_an_error() -> None:
+    rendering = {**DEFAULTS, "command": "./deploy", "cwd": "."}
+
+    with pytest.raises(ValueError, match="/bin/sh can't split expect.command"):
+        check_rendering(rendering, {"command": "./deploy -m 'it", "cwd": "."})
+
+
+@pytest.mark.feature("F-25")
+@pytest.mark.usefixtures("no_process")
+def test_a_value_given_on_the_command_line_is_appended_as_its_own_words(
+    adapter: ModuleType, workspace: Workspace, request: pytest.FixtureRequest
+) -> None:
+    if adapter is legacy:
+        request.applymarker(pytest.mark.xfail(strict=True, reason=SEPARATOR_FINDING))
+    case = {
+        "config": COMMIT,
+        "command": "deploy commit",
+        "cli_values": {"m": "fixed"},
+        # For an implementation that prompts for the parameter anyway (R-30).
+        "answers": {"message": "typed at the prompt"},
     }
+
+    rendering = adapter.render(workspace, case)
+
+    assert rendering["command"] is not None, rendering
+    assert shell_words(rendering["command"]) == ["./deploy", "commit", "-m", "fixed"]
 
 
 @pytest.mark.parametrize("name", cases())
@@ -214,11 +312,14 @@ def test_the_legacy_adapter_undoes_its_stubs(workspace: Workspace) -> None:
             legacy.command_input.AskQuestions,
             legacy.command_input.subprocess,
             legacy.command_subprocess.subprocess,
+            legacy.input_prompt.input_dialog,
+            legacy.input_prompt.prompt,
         )
 
     before = state()
 
-    legacy.render(workspace, load_case(CASES / "answer_with_spaces.yaml"))
+    # Its parameters prompt with a text dialog and with a completer of choices.
+    legacy.render(workspace, load_case(CASES / "output_format.yaml"))
 
     assert state() == before
 
@@ -233,9 +334,10 @@ def test_the_legacy_adapter_undoes_its_stubs(workspace: Workspace) -> None:
         ({"answers": ["x"]}, "'answers' must map names to strings"),
         ({"cli_values": {"m": 1}}, "'cli_values' must map names to strings"),
         ({"extra_args": "-"}, "'extra_args' must be a list of strings"),
+        ({"choices_output": ["git branch"]}, "'choices_output' must map names to"),
         (
             {"config": SWITCH, "command": "deploy switch", "answers": {}},
-            "can't run the choices_cmd ['git', 'branch']",
+            "'choices_output' has no output for 'git branch', which lists the",
         ),
     ],
     ids=[
@@ -246,6 +348,7 @@ def test_the_legacy_adapter_undoes_its_stubs(workspace: Workspace) -> None:
         "answers",
         "cli-values",
         "extra-args",
+        "choices-output",
         "choices-command",
     ],
 )

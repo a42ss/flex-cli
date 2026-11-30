@@ -37,7 +37,7 @@ expect:
   context: deploy
   ran: []
   fallback:
-    - /opt/acme/bin/acme  deploy
+    - /opt/acme/bin/acme deploy
     - /opt/acme/bin/acme deploy release --version 2
     - /opt/acme/bin/acme deploy status
   output:

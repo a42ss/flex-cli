@@ -2,8 +2,10 @@
 # -message as --message. The value replaces the answer, formatted by the parameter's
 # output_format, but lcli prompts for the parameter anyway, before it applies the
 # value (R-30). Changes with C-08: a value given on the command line isn't prompted
-# for. The command string ends with a space because lcli appends such a value without
-# one.
+# for.
+# args.command ends with a space only to keep this case clear of a defect of lcli
+# 0.3.7, which appends such a value without a space before it, so that it joins the
+# last word of the command. A Finding test in test_rendering.py asserts F-25 instead.
 features: [F-14, F-25]
 config: |
   commands:
@@ -38,7 +40,7 @@ answers:
   message: typed at the prompt
   version: "1.2"
 expect:
-  command: " ./deploy commit -message fixed --version 1.2"
+  command: ./deploy commit -message fixed --version 1.2
   cwd: .
   prompts: [message, version]
 expect_after:

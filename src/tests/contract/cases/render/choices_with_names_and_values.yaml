@@ -1,0 +1,39 @@
+# The prompt of a list or autocomplete parameter with static choices completes the
+# values of the choices, not their names, and the value that the user picks is
+# appended, formatted by the output_format (F-14).
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        release:
+          type: cli
+          description: Release the application
+          args:
+            command: ./deploy release
+            params:
+              target:
+                type: list
+                name: --target
+                message: "Target: "
+                output_format: "$name $value"
+                choices:
+                  - name: Production servers
+                    value: prod
+                  - name: Staging servers
+                    value: stage
+command: deploy release
+answers:
+  target: stage
+expect:
+  command: ./deploy release --target stage
+  cwd: .
+  prompts: [target]
+  offered:
+    target: [prod, stage]

@@ -1,6 +1,8 @@
-# "Command: <path> <name>" is echoed before a command runs unless the args.config of
-# the context, here the wrapper, sets verbose to false (F-34). The setting of the
-# command itself has no effect.
+# "Command: <path> <name>" is echoed before a command runs, unless the args.config of
+# the command sets verbose to false (F-34). lcli 0.3.7 reads the setting of the
+# context, here the wrapper, instead: a defect, so the wrappers here have the setting
+# of their commands, and Finding tests in test_interactive.py assert the setting of
+# the command alone.
 features: [F-34]
 config: |
   commands:
@@ -23,6 +25,8 @@ config: |
               description: Release a version
               args:
                 command: ./deploy release
+                config:
+                  verbose: false
         build:
           type: wrapper
           description: Build the application
@@ -36,8 +40,6 @@ config: |
               description: Compile the sources
               args:
                 command: ./build compile
-                config:
-                  verbose: false
 input:
   - / deploy
   - release

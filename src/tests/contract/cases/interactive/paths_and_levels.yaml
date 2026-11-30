@@ -3,7 +3,8 @@
 # prints (F-29), also below the wrapper that has the cli_info command. A group has
 # no cli_info command, so each refresh of its prompt runs
 # "<executable> <group> cli_info" through the shell (R-37).
-# Changes with C-15: in a context without cli_info, nothing runs.
+# Changes with C-15: a context without cli_info shows no information, and nothing
+# runs through the shell (expect_after).
 features: [F-29, F-30]
 config: |
   commands:
@@ -84,3 +85,6 @@ expect:
       > <
       lcli
       >
+expect_after:
+  C-15:
+    fallback: []
