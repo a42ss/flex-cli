@@ -1,7 +1,7 @@
-# Answers are appended to the command in the declaration order of the parameters, a
-# space before each, formatted by the parameter's output_format, in which $name is the
-# name of the parameter and $value the answer: here without quotes, with quotes around
-# $value, and the value alone (F-14).
+# Answers are appended to the command in the declaration order of the parameters, each
+# formatted by the parameter's output_format, in which $name is the name of the
+# parameter and $value the answer: here without quotes, with quotes around $value, and
+# the value alone (F-14). The prompt of the list parameter completes its choices.
 features: [F-14]
 config: |
   commands:
@@ -47,6 +47,8 @@ answers:
 expect:
   # Changes with C-07, which inserts the answers shell-quoted: ADR-0009 doesn't say
   # what becomes of the quotes around $value.
-  command: ' ./deploy release --version 1.2 --notes="Fixed the build" production'
+  command: ./deploy release --version 1.2 --notes="Fixed the build" production
   cwd: .
   prompts: [version, notes, target]
+  offered:
+    target: [production, staging]

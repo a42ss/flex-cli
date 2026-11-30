@@ -18,5 +18,5 @@ config: |
             cwd: frontend
 command: app build
 expect:
-  command: " ./build --all"
+  command: ./build --all
   cwd: frontend

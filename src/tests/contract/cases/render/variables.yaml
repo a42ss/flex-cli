@@ -1,8 +1,7 @@
 # The variables of a wrapper, commands_defaults.<wrapper name>, replace $name and
 # ${name} in the command strings of its commands, and $$ stands for $ (F-13). A mapping
 # value expands to key value pairs, one for each item of the key's list. The command
-# string is the wrapper's args.commands_prefix (none here), a space and args.command
-# (F-12).
+# is the wrapper's args.commands_prefix (none here) followed by args.command (F-12).
 features: [F-12, F-13]
 config: |
   commands:
@@ -27,5 +26,5 @@ config: |
         --region: [eu-west-1]
 command: deploy release
 expect:
-  command: " ./deploy release staging --db=staging-db --cost '$5' --tag blue --tag green --region eu-west-1"
+  command: ./deploy release staging --db=staging-db --cost '$5' --tag blue --tag green --region eu-west-1
   cwd: .

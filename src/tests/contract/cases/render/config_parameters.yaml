@@ -1,7 +1,7 @@
 # A config parameter takes the variable at its config_path, a slash path into the
 # wrapper's commands_defaults, formatted by its output_format; it's never prompted for.
 # A required one whose variable exists is appended like the others. One whose variable
-# is missing, and that isn't required, appends nothing but the space before it (F-14).
+# is missing, and that isn't required, renders nothing (F-14).
 features: [F-14]
 config: |
   commands:
@@ -42,5 +42,5 @@ config: |
         replicas: "3"
 command: deploy release
 expect:
-  command: " ./deploy release --environment=staging  --replicas 3"
+  command: ./deploy release --environment=staging --replicas 3
   cwd: .

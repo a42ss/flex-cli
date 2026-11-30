@@ -101,9 +101,7 @@ CONFIG = """
             type: cli
             description: Commit the release notes
             args:
-              # Ends with a space: lcli appends a value given on the command line
-              # without one.
-              command: "deploy-tool commit "
+              command: deploy-tool commit
               params:
                 message:
                   type: input
@@ -182,6 +180,30 @@ GIT_TOOL = """
         type: lcli
         args:
           command: lcli.tools.git.Git
+    """
+
+# A Python command that imports ansible, which the ansible extra installs, when it runs.
+PLAYBOOKS_CONFIG = """
+    commands:
+      playbooks:
+        type: function
+        description: Run the playbooks
+        args:
+          command: contract_playbooks.run
+    """
+PLAYBOOKS_MODULE = '''
+    def run():
+        """Run the playbooks."""
+        import ansible.cli  # noqa: F401
+    '''
+# A sitecustomize.py that blocks ansible, whether or not it's installed: importing it
+# raises ModuleNotFoundError. It creates the file "blocked" next to itself when it runs.
+NO_ANSIBLE = """
+    import pathlib
+    import sys
+
+    sys.modules["ansible"] = None
+    pathlib.Path(__file__).with_name("blocked").touch()
     """
 
 
@@ -299,6 +321,9 @@ def test_a_failing_command_streams_its_output_and_exits_with_its_code(
     assert runs(project) == [("check-tool", ["--all"])]
 
 
+# F-15's json mode has no test on purpose: output: json can't be configured, because
+# the schema allows only list (enum [list]). The user decided to leave it out after
+# PLAN-0004-T04 was blocked (commit 10419de); F-15 needs a plan or ADR correction.
 @pytest.mark.feature("F-15")
 @pytest.mark.parametrize(
     ("command", "tool", "stdout"),
@@ -599,3 +624,25 @@ def test_an_unexpected_error_exits_1_with_a_message(
     assert result.returncode == 1, result.output
     assert "Unexpected error" in result.stderr
     assert "the numbers exploded" in result.stderr
+
+
+# lcli prints the install hint for a ModuleNotFoundError of ansible that reaches its
+# main(). flex-cli's own Ansible integration never lets one through today: lcli.command
+# ignores a missing ansible when it imports flex_ansible, and wrappers and Python
+# targets are imported with pydoc.locate, which wraps the error. So a wrapper of
+# flex_ansible is dropped (exit 2, R-28), and a Python target in flex_ansible fails
+# with "Unexpected error" and no hint (exit 1). The hint shows when a command's own
+# code imports ansible while it runs, as here.
+@pytest.mark.feature("F-27")
+def test_a_command_that_needs_the_missing_ansible_extra_exits_1_with_a_hint(
+    workspace: Workspace, cli: Cli
+) -> None:
+    workspace.project_config("commands.yml", PLAYBOOKS_CONFIG)
+    workspace.user_config("contract_playbooks.py", PLAYBOOKS_MODULE)
+    blocker = workspace.project_file("no-ansible/sitecustomize.py", NO_ANSIBLE).parent
+
+    result = cli("lcli", "playbooks", env={"PYTHONPATH": str(blocker)})
+
+    assert (blocker / "blocked").exists(), "lcli didn't run the sitecustomize.py"
+    assert result.returncode == 1, result.output
+    assert "flex-cli[ansible]" in result.stderr

@@ -20,10 +20,12 @@ import warnings
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import Any, NoReturn, TypedDict
+from typing import Any, TypedDict
 
 import pytest
 from blessings import Terminal
+from prompt_toolkit.completion import CompleteEvent, Completer
+from prompt_toolkit.document import Document
 
 import lcli
 from lcli.__main__ import process_working_directory
@@ -36,6 +38,7 @@ from lcli.command.builders import CommandBuilderFactory
 from lcli.command.subprocess import CommandRunner
 from lcli.command.wrappers import ManualWrapper
 from lcli.config import Command, CommandCollection, ConfigException
+from lcli.input import prompt as input_prompt
 
 from ..harness import Workspace
 
@@ -305,6 +308,12 @@ class Rendering(TypedDict):
     cwd: str | None
     # The parameters that the command prompted for, by key, in order.
     prompts: list[str]
+    # The parameters whose prompt completes choices (list and autocomplete), by key,
+    # mapped to the choices that it offers, in order.
+    offered: dict[str, list[str]]
+    # The commands that listed the choices of a parameter (choices_cmd), as argument
+    # lists, in order. They don't run: their output comes from the case.
+    choices_commands: list[list[str]]
 
 
 def render(workspace: Workspace, case: Mapping[str, Any]) -> Rendering:
@@ -316,17 +325,30 @@ def render(workspace: Workspace, case: Mapping[str, Any]) -> Rendering:
     ``case["config"]``, the project's commands.yml, and runs as lcli's main() runs
     it, through Fire. subprocess.Popen records the call of the command's
     CommandRunner instead of starting a process. ParametersReader.read() takes the
-    values of config parameters from the configuration as usual, but its prompts
-    (AskQuestions) answer from ``case["answers"]``, parameter keys mapped to answers.
+    values of config parameters from the configuration as usual. It prompts with
+    AskQuestions, whose prompt_toolkit prompts are replaced: they record the choices
+    that the real completer offers, and answer from ``case["answers"]``, parameter
+    keys mapped to answers. A choices_cmd doesn't run either: it is recorded, and
+    its output is the text that ``case["choices_output"]`` maps the command to.
     Raises ValueError for a case that scripts the run wrongly, such as a path that
     doesn't reach a configured command, or a prompt without an answer.
     """
     arguments = _command_line(case)
     answers = _texts_of(case, "answers")
+    listings = {
+        " ".join(command.split()): output
+        for command, output in _texts_of(case, "choices_output").items()
+    }
     config = case.get("config")
     if not isinstance(config, str):
         raise ValueError("'config' must be the text of the project's commands.yml.")
-    rendering: Rendering = {"command": None, "cwd": None, "prompts": []}
+    rendering: Rendering = {
+        "command": None,
+        "cwd": None,
+        "prompts": [],
+        "offered": {},
+        "choices_commands": [],
+    }
     runners: list[CommandRunner] = []
     processes: list[tuple[object, dict[str, Any]]] = []
     output = io.StringIO()
@@ -339,16 +361,23 @@ def render(workspace: Workspace, case: Mapping[str, Any]) -> Rendering:
         return run_command(runner, **values)
 
     def prompts(questions: Mapping[str, Any]) -> _ScriptedPrompts:
-        return _ScriptedPrompts(questions, rendering["prompts"], answers)
+        return _ScriptedPrompts(questions, rendering, answers)
 
     def popen(args: object, **options: Any) -> _FinishedProcess:
         processes.append((args, options))
         return _FinishedProcess()
 
-    def choices(args: object, **options: Any) -> NoReturn:
+    def choices(args: list[str], **options: Any) -> bytes:
         # ParametersReader.read() runs the choices_cmd of list and autocomplete
-        # parameters before it prompts.
-        raise ValueError(f"A render case can't run the choices_cmd {args!r}.")
+        # parameters, without a shell, before it prompts.
+        rendering["choices_commands"].append(list(args))
+        listing = listings.get(" ".join(args))
+        if listing is None:
+            raise ValueError(
+                f"'choices_output' has no output for {shlex.join(args)!r}, which "
+                "lists the choices of a parameter."
+            )
+        return listing.encode()
 
     with (
         build_app(workspace, *arguments, project={"commands.yml": config}) as app,
@@ -392,29 +421,65 @@ def render(workspace: Workspace, case: Mapping[str, Any]) -> Rendering:
     return rendering
 
 
-class _ScriptedPrompts:
-    """Stands in for AskQuestions, with which ParametersReader.read() prompts for the
-    parameters of a command: it records the parameters, and answers from a script."""
+class _ScriptedPrompts(input_prompt.AskQuestions):
+    """AskQuestions, with which ParametersReader.read() prompts for the parameters of a
+    command, with scripted prompts in place of prompt_toolkit's.
+
+    It asks as AskQuestions does: with a text dialog (input_dialog) for an input
+    parameter, and with a prompt that completes the choices (prompt) for the others.
+    The scripted dialog and prompt record the choices that the prompt's completer
+    offers when Tab is pressed on an empty line, and answer from a script.
+    """
 
     def __init__(
         self,
         questions: Mapping[str, Any],
-        prompts: list[str],
+        rendering: Rendering,
         answers: Mapping[str, str],
     ) -> None:
-        self._keys = list(questions)
-        self._prompts = prompts
+        super().__init__(dict(questions))
+        self._rendering = rendering
         self._answers = answers
+        # The parameter that AskQuestions is asking for.
+        self._key = ""
 
     def ask(self) -> dict[str, str]:
-        missing = [key for key in self._keys if key not in self._answers]
+        keys = list(self._questions)
+        missing = [key for key in keys if key not in self._answers]
         if missing:
+            # Checked first: AskQuestions turns an error in a prompt into a
+            # cancelled prompt.
             raise ValueError(
                 f"'answers' has no answer for {', '.join(missing)}, which the command "
                 "prompts for."
             )
-        self._prompts.extend(self._keys)
-        return {key: self._answers[key] for key in self._keys}
+        self._rendering["prompts"].extend(keys)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(input_prompt, "input_dialog", self._dialog)
+            patch.setattr(input_prompt, "prompt", self._prompt)
+            answers: dict[str, str] = super().ask()
+        return answers
+
+    def ask_text(self, question: Mapping[str, Any]) -> str:
+        self._key = question["name"]
+        answer: str = super().ask_text(question)
+        return answer
+
+    def ask_autocompleter(self, question: Mapping[str, Any]) -> str:
+        self._key = question["name"]
+        answer: str = super().ask_autocompleter(question)
+        return answer
+
+    def _dialog(self, **options: object) -> SimpleNamespace:
+        # ask_text() runs the application that input_dialog() returns.
+        return SimpleNamespace(run=lambda: self._answers[self._key])
+
+    def _prompt(self, message: str, *, completer: Completer, **options: object) -> str:
+        offered = completer.get_completions(
+            Document(""), CompleteEvent(completion_requested=True)
+        )
+        self._rendering["offered"][self._key] = [choice.text for choice in offered]
+        return self._answers[self._key]
 
 
 class _FinishedProcess:

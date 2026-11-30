@@ -1,0 +1,43 @@
+# The prompt of a list or autocomplete parameter with a choices_cmd completes the lines
+# that the command prints, each stripped of the characters of filter.strip: here the
+# branches that git branch lists, without the "* " that marks the current one. The
+# command runs without a shell before the prompt; here it doesn't run at all, and
+# choices_output says what it prints. The answer is appended like any other (F-14).
+features: [F-14]
+config: |
+  commands:
+    deploy:
+      type: wrapper
+      description: Deploy the application
+      args:
+        wrapper: base_wrapper
+        command: ./deploy
+      commands:
+        list_type: list
+        switch:
+          type: cli
+          description: Deploy a branch
+          args:
+            command: ./deploy switch
+            params:
+              branch:
+                type: autocomplete
+                name: --branch
+                message: "Branch: "
+                output_format: "$name $value"
+                choices_cmd:
+                  cmd: git branch
+                  filter:
+                    strip: "* "
+command: deploy switch
+choices_output:
+  git branch: "* main\n  feature\n"
+answers:
+  branch: feature
+expect:
+  command: ./deploy switch --branch feature
+  cwd: .
+  prompts: [branch]
+  offered:
+    branch: [main, feature]
+  choices_commands: [[git, branch]]

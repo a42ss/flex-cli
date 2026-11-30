@@ -1,5 +1,5 @@
-# A cli command runs, through /bin/sh, the args.commands_prefix of its wrapper, a space
-# and its args.command (F-12).
+# A cli command runs, through /bin/sh, the args.commands_prefix of its wrapper followed
+# by its args.command (F-12).
 features: [F-12]
 config: |
   commands:
