@@ -220,9 +220,10 @@ agent: implementer
 ### PLAN-0006-T06: Read configuration format 1
 
 ```yaml
-status: todo
+status: blocked
 depends_on: [PLAN-0006-T05]
 agent: implementer
+blocked_reason: "The sealed format-1 task requires translating the legacy schema, which permits only output:list, while accepted ADR-0011 maps output:json and PLAN-0004 explicitly excludes that configuration; a human must reconcile and reapprove the specs."
 ```
 
 - `src/flex_cli/commands/schema/format-1.json`: the rules of
